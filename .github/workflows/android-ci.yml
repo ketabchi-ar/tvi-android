@@ -1,10 +1,12 @@
-name: Android CI (Build & Test)
+name: Android CI (Build, Test & Announce)
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  release:
+    types: [ published ]
   workflow_dispatch:
 
 jobs:
@@ -33,3 +35,25 @@ jobs:
         with:
           name: tvi-android-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  announce:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Send bilingual Android update to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          ANNOUNCE_APP_LABEL: "TVI Android"
+          ANNOUNCE_SITE_URL: "https://github.com/ketabchi-ar/tvi-android/releases"
+          ANNOUNCE_CTA_FA: "دانلود نسخه جدید اپلیکیشن اندروید"
+        run: python3 .github/scripts/announce_telegram.py
