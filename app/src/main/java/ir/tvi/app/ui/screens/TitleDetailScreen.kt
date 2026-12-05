@@ -1,0 +1,131 @@
+package ir.tvi.app.ui.screens
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import ir.tvi.app.data.remote.TviApiService
+import ir.tvi.app.ui.TviViewModel
+import ir.tvi.app.ui.theme.TviBackground
+import ir.tvi.app.ui.theme.TviTextSecondary
+import ir.tvi.app.ui.theme.TviYellow
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TitleDetailScreen(
+    showId: Int,
+    viewModel: TviViewModel,
+    onBack: () -> Unit
+) {
+    val show by viewModel.selectedShow.collectAsState()
+
+    LaunchedEffect(showId) {
+        viewModel.loadShowDetail(showId)
+    }
+
+    Scaffold(
+        containerColor = TviBackground,
+        topBar = {
+            TopAppBar(
+                title = { Text(show?.titleFa?.ifBlank { show?.title } ?: show?.title ?: "جزئیات") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = TviBackground)
+            )
+        }
+    ) { padding ->
+        val current = show
+        if (current == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = TviYellow)
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
+                AsyncImage(
+                    model = TviApiService.mediaUrl(current.backdropPath?.ifBlank { current.posterPath } ?: current.posterPath),
+                    contentDescription = current.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(current.titleFa.ifBlank { current.title }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (current.titleFa.isNotBlank() && current.title != current.titleFa) {
+                    Text(current.title, color = TviTextSecondary, fontSize = 13.sp)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = listOfNotNull(current.genre, current.networkName, current.status)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" • "),
+                    color = TviYellow,
+                    fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = current.overviewFa.ifBlank { current.overview.orEmpty() }.ifBlank { "بدون توضیحات" },
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp
+                )
+                if (current.episodes.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text("اپیزودها (${current.episodes.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    current.episodes.take(30).forEach { ep ->
+                        Text(
+                            text = "S${ep.seasonNumber}E${ep.episodeNumber} • ${ep.title}",
+                            color = TviTextSecondary,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

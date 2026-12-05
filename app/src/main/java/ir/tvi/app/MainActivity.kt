@@ -1,0 +1,109 @@
+package ir.tvi.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import ir.tvi.app.ui.TviViewModel
+import ir.tvi.app.ui.screens.ExploreScreen
+import ir.tvi.app.ui.screens.ProfileScreen
+import ir.tvi.app.ui.screens.TitleDetailScreen
+import ir.tvi.app.ui.screens.WatchlistScreen
+import ir.tvi.app.ui.theme.TviBackground
+import ir.tvi.app.ui.theme.TviSurface
+import ir.tvi.app.ui.theme.TviTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            TviTheme {
+                val navController = rememberNavController()
+                val vm: TviViewModel = viewModel()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+
+                val showBottomBar = currentRoute in listOf("explore", "watchlist", "profile")
+
+                Scaffold(
+                    containerColor = TviBackground,
+                    bottomBar = {
+                        if (showBottomBar) {
+                            NavigationBar(containerColor = TviSurface) {
+                                NavigationBarItem(
+                                    selected = currentRoute == "explore",
+                                    onClick = { navController.navigate("explore") { launchSingleTop = true } },
+                                    icon = { Icon(Icons.Default.Explore, contentDescription = "Explore") },
+                                    label = { Text("جستجو") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == "watchlist",
+                                    onClick = { navController.navigate("watchlist") { launchSingleTop = true } },
+                                    icon = { Icon(Icons.Default.List, contentDescription = "Watchlist") },
+                                    label = { Text("لیست من") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == "profile",
+                                    onClick = { navController.navigate("profile") { launchSingleTop = true } },
+                                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                                    label = { Text("پروفایل") }
+                                )
+                            }
+                        }
+                    }
+                ) { padding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = "explore",
+                        modifier = Modifier.padding(padding)
+                    ) {
+                        composable("explore") {
+                            ExploreScreen(
+                                viewModel = vm,
+                                onOpenShow = { id -> navController.navigate("detail/$id") }
+                            )
+                        }
+                        composable("watchlist") {
+                            WatchlistScreen(
+                                viewModel = vm,
+                                onOpenShow = { id -> navController.navigate("detail/$id") }
+                            )
+                        }
+                        composable("profile") {
+                            ProfileScreen(viewModel = vm)
+                        }
+                        composable(
+                            route = "detail/{showId}",
+                            arguments = listOf(navArgument("showId") { type = NavType.IntType })
+                        ) { backStack ->
+                            val showId = backStack.arguments?.getInt("showId") ?: 0
+                            TitleDetailScreen(
+                                showId = showId,
+                                viewModel = vm,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

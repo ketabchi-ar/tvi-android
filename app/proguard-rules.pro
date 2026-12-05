@@ -1,0 +1,3 @@
+-keepattributes *Annotation*
+-dontwarn kotlinx.serialization.**
+-keepclassmembers class ir.tvi.app.data.remote.** { *; }
