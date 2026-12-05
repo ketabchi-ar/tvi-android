@@ -1,7 +1,9 @@
 package ir.tvi.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.tvi.app.ui.TviViewModel
+import ir.tvi.app.ui.stringsFor
 import ir.tvi.app.ui.theme.TviSurface
 import ir.tvi.app.ui.theme.TviTextSecondary
 import ir.tvi.app.ui.theme.TviYellow
@@ -33,6 +36,7 @@ import ir.tvi.app.ui.theme.TviYellow
 @Composable
 fun ProfileScreen(viewModel: TviViewModel) {
     val session by viewModel.session.collectAsState()
+    val strings = stringsFor(session.lang)
     val otpSent by viewModel.otpSent.collectAsState()
     val authMessage by viewModel.authMessage.collectAsState()
 
@@ -44,8 +48,37 @@ fun ProfileScreen(viewModel: TviViewModel) {
             .fillMaxSize()
             .padding(20.dp)
     ) {
-        Text("حساب کاربری TVI", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(modifier = Modifier.height(16.dp))
+        Text(strings.accountTitle, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val isFa = session.lang == "fa"
+            Button(
+                onClick = { viewModel.setLanguage("fa") },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isFa) TviYellow else TviSurface,
+                    contentColor = if (isFa) Color.Black else Color.White
+                )
+            ) {
+                Text("فارسی")
+            }
+            Button(
+                onClick = { viewModel.setLanguage("en") },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (!isFa) TviYellow else TviSurface,
+                    contentColor = if (!isFa) Color.Black else Color.White
+                )
+            ) {
+                Text("English")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
 
         if (session.isAuthenticated) {
             Column(
@@ -63,7 +96,7 @@ fun ProfileScreen(viewModel: TviViewModel) {
                     onClick = viewModel::signOut,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("خروج از حساب")
+                    Text(strings.signOut)
                 }
             }
         } else {
@@ -72,7 +105,7 @@ fun ProfileScreen(viewModel: TviViewModel) {
                 onValueChange = { identifier = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("ایمیل یا شماره موبایل") }
+                label = { Text(strings.identifierLabel) }
             )
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -82,7 +115,7 @@ fun ProfileScreen(viewModel: TviViewModel) {
                     onValueChange = { code = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("کد تایید") }
+                    label = { Text(strings.otpCodeLabel) }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
@@ -90,7 +123,7 @@ fun ProfileScreen(viewModel: TviViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = TviYellow, contentColor = Color.Black)
                 ) {
-                    Text("تایید و ورود", fontWeight = FontWeight.Bold)
+                    Text(strings.verifyOtp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Button(
@@ -98,7 +131,7 @@ fun ProfileScreen(viewModel: TviViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = TviYellow, contentColor = Color.Black)
                 ) {
-                    Text("ارسال کد ورود", fontWeight = FontWeight.Bold)
+                    Text(strings.sendOtp, fontWeight = FontWeight.Bold)
                 }
             }
         }

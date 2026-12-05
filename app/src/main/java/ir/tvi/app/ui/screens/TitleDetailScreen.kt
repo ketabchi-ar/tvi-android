@@ -46,6 +46,9 @@ fun TitleDetailScreen(
     viewModel: TviViewModel,
     onBack: () -> Unit
 ) {
+    val session by viewModel.session.collectAsState()
+    val strings = ir.tvi.app.ui.stringsFor(session.lang)
+    val isFa = session.lang == "fa"
     val show by viewModel.selectedShow.collectAsState()
 
     LaunchedEffect(showId) {
@@ -56,7 +59,12 @@ fun TitleDetailScreen(
         containerColor = TviBackground,
         topBar = {
             TopAppBar(
-                title = { Text(show?.titleFa?.ifBlank { show?.title } ?: show?.title ?: "جزئیات") },
+                title = {
+                    Text(
+                        if (isFa) show?.titleFa?.ifBlank { show?.title } ?: show?.title ?: strings.detailsFallback
+                        else show?.title ?: strings.detailsFallback
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -94,8 +102,12 @@ fun TitleDetailScreen(
                         .clip(RoundedCornerShape(14.dp))
                 )
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(current.titleFa.ifBlank { current.title }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                if (current.titleFa.isNotBlank() && current.title != current.titleFa) {
+                Text(
+                    if (isFa) current.titleFa.ifBlank { current.title } else current.title,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (isFa && current.titleFa.isNotBlank() && current.title != current.titleFa) {
                     Text(current.title, color = TviTextSecondary, fontSize = 13.sp)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -108,13 +120,14 @@ fun TitleDetailScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = current.overviewFa.ifBlank { current.overview.orEmpty() }.ifBlank { "بدون توضیحات" },
+                    text = (if (isFa) current.overviewFa.ifBlank { current.overview.orEmpty() } else current.overview.orEmpty())
+                        .ifBlank { strings.noOverview },
                     fontSize = 14.sp,
                     lineHeight = 22.sp
                 )
                 if (current.episodes.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(18.dp))
-                    Text("اپیزودها (${current.episodes.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("${strings.episodesLabel} (${current.episodes.size})", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     current.episodes.take(30).forEach { ep ->
                         Text(

@@ -42,6 +42,7 @@ fun WatchlistScreen(
     onOpenShow: (Int) -> Unit
 ) {
     val session by viewModel.session.collectAsState()
+    val strings = ir.tvi.app.ui.stringsFor(session.lang)
     val watchlist by viewModel.watchlist.collectAsState()
 
     LaunchedEffect(session.userId) {
@@ -51,7 +52,7 @@ fun WatchlistScreen(
     if (!session.isAuthenticated) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = "برای مشاهده لیست تماشا وارد حساب کاربری شوید",
+                text = strings.signInForWatchlist,
                 color = TviTextSecondary,
                 fontSize = 14.sp
             )
@@ -62,7 +63,7 @@ fun WatchlistScreen(
     if (watchlist.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = "لیست تماشای شما هنوز خالی است",
+                text = strings.emptyWatchlist,
                 color = TviTextSecondary,
                 fontSize = 14.sp
             )

@@ -50,6 +50,8 @@ fun ExploreScreen(
     viewModel: TviViewModel,
     onOpenShow: (Int) -> Unit
 ) {
+    val session by viewModel.session.collectAsState()
+    val strings = ir.tvi.app.ui.stringsFor(session.lang)
     val query by viewModel.searchQuery.collectAsState()
     val shows by viewModel.shows.collectAsState()
     val searchResults by viewModel.searchResults.collectAsState()
@@ -69,7 +71,7 @@ fun ExploreScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
-            placeholder = { Text("جستجوی فیلم و سریال (فارسی / English)...", color = TviTextSecondary) },
+            placeholder = { Text(strings.searchPlaceholder, color = TviTextSecondary) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TviYellow) },
             trailingIcon = {
                 if (query.isNotEmpty()) {
@@ -104,7 +106,7 @@ fun ExploreScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(displayList, key = { it.id }) { show ->
-                    ShowPosterCard(show = show, onClick = { onOpenShow(show.id) })
+                    ShowPosterCard(show = show, isFa = session.lang == "fa", onClick = { onOpenShow(show.id) })
                 }
             }
         }
@@ -112,7 +114,7 @@ fun ExploreScreen(
 }
 
 @Composable
-private fun ShowPosterCard(show: ShowDto, onClick: () -> Unit) {
+private fun ShowPosterCard(show: ShowDto, isFa: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -130,7 +132,7 @@ private fun ShowPosterCard(show: ShowDto, onClick: () -> Unit) {
         )
         Column(modifier = Modifier.padding(8.dp)) {
             Text(
-                text = show.titleFa.ifBlank { show.title },
+                text = if (isFa) show.titleFa.ifBlank { show.title } else show.title,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

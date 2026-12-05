@@ -13,8 +13,12 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -23,6 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.tvi.app.ui.TviViewModel
+import ir.tvi.app.ui.stringsFor
 import ir.tvi.app.ui.screens.ExploreScreen
 import ir.tvi.app.ui.screens.ProfileScreen
 import ir.tvi.app.ui.screens.TitleDetailScreen
@@ -38,38 +43,42 @@ class MainActivity : ComponentActivity() {
             TviTheme {
                 val navController = rememberNavController()
                 val vm: TviViewModel = viewModel()
+                val session by vm.session.collectAsState()
+                val strings = stringsFor(session.lang)
+                val layoutDir = if (session.lang == "fa") LayoutDirection.Rtl else LayoutDirection.Ltr
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
                 val showBottomBar = currentRoute in listOf("explore", "watchlist", "profile")
 
-                Scaffold(
-                    containerColor = TviBackground,
-                    bottomBar = {
-                        if (showBottomBar) {
-                            NavigationBar(containerColor = TviSurface) {
-                                NavigationBarItem(
-                                    selected = currentRoute == "explore",
-                                    onClick = { navController.navigate("explore") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Explore, contentDescription = "Explore") },
-                                    label = { Text("جستجو") }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == "watchlist",
-                                    onClick = { navController.navigate("watchlist") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.List, contentDescription = "Watchlist") },
-                                    label = { Text("لیست من") }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == "profile",
-                                    onClick = { navController.navigate("profile") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                                    label = { Text("پروفایل") }
-                                )
+                CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
+                    Scaffold(
+                        containerColor = TviBackground,
+                        bottomBar = {
+                            if (showBottomBar) {
+                                NavigationBar(containerColor = TviSurface) {
+                                    NavigationBarItem(
+                                        selected = currentRoute == "explore",
+                                        onClick = { navController.navigate("explore") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Explore, contentDescription = strings.navExplore) },
+                                        label = { Text(strings.navExplore) }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute == "watchlist",
+                                        onClick = { navController.navigate("watchlist") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.List, contentDescription = strings.navWatchlist) },
+                                        label = { Text(strings.navWatchlist) }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute == "profile",
+                                        onClick = { navController.navigate("profile") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Person, contentDescription = strings.navProfile) },
+                                        label = { Text(strings.navProfile) }
+                                    )
+                                }
                             }
                         }
-                    }
-                ) { padding ->
+                    ) { padding ->
                     NavHost(
                         navController = navController,
                         startDestination = "explore",
@@ -106,4 +115,5 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
 }

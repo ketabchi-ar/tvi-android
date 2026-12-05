@@ -68,14 +68,21 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setLanguage(lang: String) {
+        viewModelScope.launch {
+            sessionStore.setLanguage(lang)
+        }
+    }
+
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
         searchJob?.cancel()
+        val s = stringsFor(session.value.lang)
         val trimmed = query.trim()
         if (trimmed.length < 2) {
             _searchResults.value = emptyList()
             _isSearching.value = false
-            _searchMessage.value = if (trimmed.isEmpty()) null else "حداقل ۲ کاراکتر وارد کنید / Type 2+ chars"
+            _searchMessage.value = if (trimmed.isEmpty()) null else s.minCharsHint
             return
         }
         searchJob = viewModelScope.launch {
@@ -87,12 +94,12 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
                 _searchResults.value = res.results
                 if (res.results.isEmpty()) {
                     _searchMessage.value = when (res.source) {
-                        "quota_exceeded" -> "محدودیت روزانه سرچ جدید پر شده است"
-                        else -> "نتیجه‌ای پیدا نشد / No results found"
+                        "quota_exceeded" -> s.quotaExceeded
+                        else -> s.noResults
                     }
                 }
             } catch (e: Exception) {
-                _searchMessage.value = "خطا در ارتباط با سرور: ${e.message ?: "Network error"}"
+                _searchMessage.value = e.message ?: "Network error"
             } finally {
                 _isSearching.value = false
             }

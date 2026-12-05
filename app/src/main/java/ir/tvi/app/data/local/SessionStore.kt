@@ -12,7 +12,8 @@ private val Context.dataStore by preferencesDataStore(name = "tvi_session")
 data class UserSession(
     val userId: String = "",
     val username: String = "",
-    val jwtToken: String = ""
+    val jwtToken: String = "",
+    val lang: String = "fa"
 ) {
     val isAuthenticated: Boolean
         get() = userId.isNotBlank() && jwtToken.isNotBlank()
@@ -22,12 +23,14 @@ class SessionStore(private val context: Context) {
     private val keyUserId = stringPreferencesKey("user_id")
     private val keyUsername = stringPreferencesKey("username")
     private val keyJwt = stringPreferencesKey("jwt_token")
+    private val keyLang = stringPreferencesKey("app_lang")
 
     val sessionFlow: Flow<UserSession> = context.dataStore.data.map { prefs ->
         UserSession(
             userId = prefs[keyUserId] ?: "",
             username = prefs[keyUsername] ?: "",
-            jwtToken = prefs[keyJwt] ?: ""
+            jwtToken = prefs[keyJwt] ?: "",
+            lang = prefs[keyLang] ?: "fa"
         )
     }
 
@@ -39,7 +42,17 @@ class SessionStore(private val context: Context) {
         }
     }
 
+    suspend fun setLanguage(lang: String) {
+        context.dataStore.edit { prefs ->
+            prefs[keyLang] = lang
+        }
+    }
+
     suspend fun clearSession() {
-        context.dataStore.edit { it.clear() }
+        context.dataStore.edit { prefs ->
+            val currentLang = prefs[keyLang] ?: "fa"
+            prefs.clear()
+            prefs[keyLang] = currentLang
+        }
     }
 }
