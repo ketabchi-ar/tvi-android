@@ -46,22 +46,27 @@ jobs:
           echo "TVI_KEYSTORE_PATH=$RUNNER_TEMP/tvi-release.jks" >> "$GITHUB_ENV"
 
       - name: Build Signed Release APK & AAB
-        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        if: env.HAS_KEYSTORE == 'true'
         env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
           TVI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           TVI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           TVI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle assembleRelease bundleRelease
 
       - name: Upload Release APK artifact
-        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: tvi-android-release-apk
           path: app/build/outputs/apk/release/app-release.apk
 
       - name: Upload Release AAB artifact
-        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: tvi-android-release-aab
