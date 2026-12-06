@@ -36,9 +36,40 @@ jobs:
           name: tvi-android-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Decode Release Keystore (if configured)
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/tvi-release.jks"
+          echo "TVI_KEYSTORE_PATH=$RUNNER_TEMP/tvi-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build Signed Release APK & AAB
+        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          TVI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TVI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TVI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease bundleRelease
+
+      - name: Upload Release APK artifact
+        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvi-android-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload Release AAB artifact
+        if: secrets.ANDROID_KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvi-android-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+
   announce:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'release'
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -52,7 +83,7 @@ jobs:
       - name: Send bilingual Android update to Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || '@tvi_ir_Official' }}
           ANNOUNCE_APP_LABEL: "TVI Android"
           ANNOUNCE_SITE_URL: "https://github.com/ketabchi-ar/tvi-android/releases"
           ANNOUNCE_CTA_FA: "دانلود نسخه جدید اپلیکیشن اندروید"

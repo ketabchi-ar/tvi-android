@@ -21,8 +21,24 @@ android {
         buildConfigField("String", "MEDIA_BASE_URL", "\"https://api.tvi.ir\"")
     }
 
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("TVI_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("TVI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TVI_KEY_ALIAS")
+                keyPassword = System.getenv("TVI_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val ksPath = System.getenv("TVI_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
