@@ -112,16 +112,49 @@ def build_message() -> str:
                 fa_items.append(fa_l)
                 en_items.append(en_l)
     else:
-        commits = event.get("commits") or []
-        if commits:
-            link_url = event.get("compare") or commits[-1].get("url") or link_url
-        for c in commits[:8]:
-            msg = (c.get("message") or "").splitlines()[0].strip()
-            if not msg or is_admin_only_commit(msg):
+        import subprocess
+        count_out = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], text=True).strip()
+        commit_count = int(count_out) if count_out.isdigit() else 0
+        batch_every = int(os.getenv("ANNOUNCE_BATCH_EVERY", "3"))
+        if batch_every > 1 and commit_count % batch_every != 0:
+            print(f"Commit #{commit_count}; waiting for every {batch_every}rd commit to batch announce.")
+            sys.exit(0)
+
+        log_out = subprocess.check_output(
+            ["git", "log", f"-n{batch_every}", "--pretty=format:%s"], text=True
+        )
+        subjects = [line.strip() for line in log_out.splitlines() if line.strip()]
+        for msg in subjects:
+            if is_admin_only_commit(msg):
                 continue
             fa_l, en_l = format_commit_line(msg)
             fa_items.append(fa_l)
             en_items.append(en_l)
+
+        # Include latest commits from companion repo (combine Android + Web)
+        companion_repo = os.getenv("COMPANION_REPO", "").strip()
+        if companion_repo:
+            try:
+                api_url = f"https://api.github.com/repos/{companion_repo}/commits?per_page=3"
+                creq = urllib.request.Request(api_url, headers={"User-Agent": "TVI-Announcer/1.0"})
+                with urllib.request.urlopen(creq, timeout=6) as cresp:
+                    cdata = json.loads(cresp.read().decode("utf-8"))
+                comp_fa, comp_en = [], []
+                for item in (cdata or []):
+                    cmsg = ((item.get("commit") or {}).get("message") or "").splitlines()[0].strip()
+                    if not cmsg or is_admin_only_commit(cmsg):
+                        continue
+                    fa_l, en_l = format_commit_line(cmsg)
+                    comp_fa.append(fa_l)
+                    comp_en.append(en_l)
+                if comp_fa:
+                    comp_label = os.getenv("COMPANION_LABEL", companion_repo)
+                    fa_items.append(f"\n🌐 <b>{html.escape(comp_label)}:</b>")
+                    fa_items.extend(comp_fa)
+                    en_items.append(f"\n🌐 <b>{html.escape(comp_label)}:</b>")
+                    en_items.extend(comp_en)
+            except Exception:
+                pass
 
     if not fa_items:
         print("No public announceable changes found; skipping.")

@@ -74,11 +74,13 @@ jobs:
 
   announce:
     needs: build
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -92,4 +94,7 @@ jobs:
           ANNOUNCE_APP_LABEL: "TVI Android"
           ANNOUNCE_SITE_URL: "https://github.com/ketabchi-ar/tvi-android/releases"
           ANNOUNCE_CTA_FA: "دانلود نسخه جدید اپلیکیشن اندروید"
+          ANNOUNCE_BATCH_EVERY: "3"
+          COMPANION_REPO: "ketabchi-ar/tvi-platform"
+          COMPANION_LABEL: "TVI.ir Web"
         run: python3 .github/scripts/announce_telegram.py
