@@ -85,6 +85,11 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
     private var searchJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            sessionStore.sessionFlow.collect { s ->
+                TviApiService.authToken = s.jwtToken
+            }
+        }
         loadExplore()
     }
 
@@ -304,6 +309,7 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
                 val token = res.token.orEmpty()
                 val uid = res.userId.orEmpty()
                 if (token.isNotBlank() && uid.isNotBlank()) {
+                    TviApiService.authToken = token
                     sessionStore.saveSession(uid, res.username ?: identifier, token)
                     _otpSent.value = false
                     _authMessage.value = "خوش آمدید!"
@@ -319,6 +325,7 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut() {
         viewModelScope.launch {
+            TviApiService.authToken = ""
             sessionStore.clearSession()
             _watchlist.value = emptyList()
             _userLists.value = emptyList()

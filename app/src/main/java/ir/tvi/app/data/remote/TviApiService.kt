@@ -91,6 +91,9 @@ interface TviApiService {
     suspend fun getClientConfig(): ClientConfigResponse
 
     companion object {
+        @Volatile
+        var authToken: String = ""
+
         private val json = Json {
             ignoreUnknownKeys = true
             coerceInputValues = true
@@ -106,10 +109,13 @@ interface TviApiService {
             }
             val client = OkHttpClient.Builder()
                 .addInterceptor { chain ->
-                    val req = chain.request().newBuilder()
+                    val builder = chain.request().newBuilder()
                         .header("X-TVI-Client", "android")
-                        .build()
-                    chain.proceed(req)
+                    val tok = authToken
+                    if (tok.isNotBlank() && chain.request().header("Authorization") == null) {
+                        builder.header("Authorization", "Bearer $tok")
+                    }
+                    chain.proceed(builder.build())
                 }
                 .addInterceptor(logging)
                 .connectTimeout(15, TimeUnit.SECONDS)
