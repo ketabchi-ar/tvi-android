@@ -153,6 +153,22 @@ data class FavoriteToggleResponse(
 )
 
 @Serializable
+data class AchievementDto(
+    val id: String = "",
+    val category: String = "",
+    val icon: String = "",
+    val title: String = "",
+    @SerialName("title_fa") val titleFa: String = "",
+    val desc: String = "",
+    @SerialName("desc_fa") val descFa: String = "",
+    val current: Int = 0,
+    val target: Int = 1,
+    val remaining: Int = 0,
+    val percent: Int = 0,
+    val unlocked: Boolean = false
+)
+
+@Serializable
 data class UserStatsResponse(
     val username: String = "",
     @SerialName("total_minutes") val totalMinutes: Int = 0,
@@ -161,7 +177,8 @@ data class UserStatsResponse(
     val hours: Int = 0,
     @SerialName("total_episodes") val totalEpisodes: Int = 0,
     @SerialName("total_movies") val totalMovies: Int = 0,
-    @SerialName("total_ratings") val totalRatings: Int = 0
+    @SerialName("total_ratings") val totalRatings: Int = 0,
+    val achievements: List<AchievementDto> = emptyList()
 )
 
 @Serializable

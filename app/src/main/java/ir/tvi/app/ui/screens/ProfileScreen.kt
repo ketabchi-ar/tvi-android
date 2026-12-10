@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -205,6 +206,57 @@ fun ProfileScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = TviYellow, contentColor = Color.Black)
                 ) {
                     Text(strings.mcpCardBtn, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            val achs = userStats?.achievements.orEmpty()
+            if (achs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(TviSurface)
+                        .padding(16.dp)
+                ) {
+                    val unlockedCount = achs.count { it.unlocked }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(strings.achievementsTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("$unlockedCount / ${achs.size}", color = TviYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    achs.sortedByDescending { if (it.unlocked) 101 else it.percent }.take(10).forEach { ach ->
+                        val title = if (session.lang == "fa" && ach.titleFa.isNotBlank()) ach.titleFa else ach.title
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(TviBackground)
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("${ach.icon} $title", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                val statusText = if (ach.unlocked) strings.achievementsUnlocked else "${ach.current}/${ach.target} (${ach.remaining} ${strings.achievementsLeft})"
+                                Text(statusText, color = if (ach.unlocked) Color(0xFF34D399) else TviYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            LinearProgressIndicator(
+                                progress = { (ach.percent / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp)),
+                                color = if (ach.unlocked) Color(0xFF34D399) else TviYellow,
+                                trackColor = Color(0xFF232329)
+                            )
+                        }
+                    }
                 }
             }
         } else {

@@ -57,7 +57,10 @@ data class AppStrings(
     val mcpEndpointLabel: String,
     val mcpTokenLabel: String,
     val mcpCopy: String,
-    val mcpRotate: String
+    val mcpRotate: String,
+    val achievementsTitle: String,
+    val achievementsLeft: String,
+    val achievementsUnlocked: String
 )
 
 fun stringsFor(lang: String): AppStrings = if (lang == "en") {
@@ -118,7 +121,10 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         mcpEndpointLabel = "MCP Endpoint URL",
         mcpTokenLabel = "Personal MCP Token",
         mcpCopy = "Copy",
-        mcpRotate = "Rotate"
+        mcpRotate = "Rotate",
+        achievementsTitle = "Achievements & Progress",
+        achievementsLeft = "left",
+        achievementsUnlocked = "Unlocked"
     )
 } else {
     AppStrings(
@@ -178,6 +184,9 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         mcpEndpointLabel = "آدرس سرور MCP",
         mcpTokenLabel = "توکن اختصاصی MCP",
         mcpCopy = "کپی",
-        mcpRotate = "تغییر توکن"
+        mcpRotate = "تغییر توکن",
+        achievementsTitle = "دستاوردها و پیشرفت",
+        achievementsLeft = "باقیمانده",
+        achievementsUnlocked = "کسب‌شده"
     )
 }
