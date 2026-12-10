@@ -94,6 +94,9 @@ interface TviApiService {
         @Volatile
         var authToken: String = ""
 
+        @Volatile
+        var onUnauthorized: (() -> Unit)? = null
+
         private val json = Json {
             ignoreUnknownKeys = true
             coerceInputValues = true
@@ -115,7 +118,12 @@ interface TviApiService {
                     if (tok.isNotBlank() && chain.request().header("Authorization") == null) {
                         builder.header("Authorization", "Bearer $tok")
                     }
-                    chain.proceed(builder.build())
+                    val response = chain.proceed(builder.build())
+                    if (response.code == 401 && tok.isNotBlank()) {
+                        authToken = ""
+                        onUnauthorized?.invoke()
+                    }
+                    response
                 }
                 .addInterceptor(logging)
                 .connectTimeout(15, TimeUnit.SECONDS)

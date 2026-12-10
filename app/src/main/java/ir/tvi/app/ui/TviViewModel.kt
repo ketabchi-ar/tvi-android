@@ -85,6 +85,9 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
     private var searchJob: Job? = null
 
     init {
+        TviApiService.onUnauthorized = {
+            signOut()
+        }
         viewModelScope.launch {
             sessionStore.sessionFlow.collect { s ->
                 TviApiService.authToken = s.jwtToken
