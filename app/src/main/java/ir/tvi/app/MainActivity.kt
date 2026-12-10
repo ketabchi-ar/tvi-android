@@ -14,8 +14,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import android.net.Uri
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -29,6 +31,7 @@ import androidx.navigation.navArgument
 import ir.tvi.app.ui.TviViewModel
 import ir.tvi.app.ui.stringsFor
 import ir.tvi.app.ui.screens.ExploreScreen
+import ir.tvi.app.ui.screens.ListDetailScreen
 import ir.tvi.app.ui.screens.ProfileScreen
 import ir.tvi.app.ui.screens.TitleDetailScreen
 import ir.tvi.app.ui.screens.WatchlistScreen
@@ -50,6 +53,16 @@ class MainActivity : ComponentActivity() {
                 val currentRoute = navBackStackEntry?.destination?.route
 
                 val showBottomBar = currentRoute in listOf("explore", "watchlist", "profile")
+
+                LaunchedEffect(intent?.data) {
+                    val data = intent?.data ?: return@LaunchedEffect
+                    val segs = data.pathSegments
+                    if (segs.size == 2) {
+                        val u = Uri.encode(segs[0])
+                        val s = Uri.encode(segs[1])
+                        navController.navigate("listByPath/$u/$s")
+                    }
+                }
 
                 CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
                     Scaffold(
@@ -93,11 +106,44 @@ class MainActivity : ComponentActivity() {
                         composable("watchlist") {
                             WatchlistScreen(
                                 viewModel = vm,
-                                onOpenShow = { id -> navController.navigate("detail/$id") }
+                                onOpenShow = { id -> navController.navigate("detail/$id") },
+                                onOpenList = { listId -> navController.navigate("list/$listId") }
+                            )
+                        }
+                        composable(
+                            route = "list/{listId}",
+                            arguments = listOf(navArgument("listId") { type = NavType.IntType })
+                        ) { backStack ->
+                            val lid = backStack.arguments?.getInt("listId") ?: 0
+                            ListDetailScreen(
+                                listId = lid,
+                                viewModel = vm,
+                                onOpenShow = { id -> navController.navigate("detail/$id") },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable(
+                            route = "listByPath/{username}/{slug}",
+                            arguments = listOf(
+                                navArgument("username") { type = NavType.StringType },
+                                navArgument("slug") { type = NavType.StringType }
+                            )
+                        ) { backStack ->
+                            val uname = Uri.decode(backStack.arguments?.getString("username").orEmpty())
+                            val slug = Uri.decode(backStack.arguments?.getString("slug").orEmpty())
+                            ListDetailScreen(
+                                username = uname,
+                                slug = slug,
+                                viewModel = vm,
+                                onOpenShow = { id -> navController.navigate("detail/$id") },
+                                onBack = { navController.popBackStack() }
                             )
                         }
                         composable("profile") {
-                            ProfileScreen(viewModel = vm)
+                            ProfileScreen(
+                                viewModel = vm,
+                                onOpenShow = { id -> navController.navigate("detail/$id") }
+                            )
                         }
                         composable(
                             route = "detail/{showId}",

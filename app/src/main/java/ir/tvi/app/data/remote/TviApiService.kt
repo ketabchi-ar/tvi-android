@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -41,6 +42,54 @@ interface TviApiService {
     @POST("auth/google")
     suspend fun googleAuth(@Body payload: GoogleAuthPayload): AuthResponse
 
+    @GET("lists")
+    suspend fun getUserLists(@Query("user_id") userId: String): UserListsResponse
+
+    @POST("lists")
+    suspend fun createList(@Body payload: CreateListPayload): CreateListResponse
+
+    @GET("lists/{id}")
+    suspend fun getListDetail(@Path("id") listId: Int): UserListDetailDto
+
+    @GET("lists/by-path/{username}/{slug}")
+    suspend fun getListByPath(
+        @Path("username") username: String,
+        @Path("slug") slug: String
+    ): UserListDetailDto
+
+    @POST("lists/{id}/items")
+    suspend fun modifyListItem(
+        @Path("id") listId: Int,
+        @Body payload: ListItemActionPayload
+    ): CreateListResponse
+
+    @DELETE("lists/{id}")
+    suspend fun deleteList(
+        @Path("id") listId: Int,
+        @Query("user_id") userId: String
+    ): CreateListResponse
+
+    @GET("favorites")
+    suspend fun getFavorites(@Query("user_id") userId: String): UserListDetailDto
+
+    @POST("favorites/toggle")
+    suspend fun toggleFavorite(@Body payload: FavoriteTogglePayload): FavoriteToggleResponse
+
+    @GET("stats")
+    suspend fun getStats(@Query("user_id") userId: String): UserStatsResponse
+
+    @GET("user/watched")
+    suspend fun getWatchedHistory(@Query("user_id") userId: String): WatchedHistoryResponse
+
+    @GET("user/mcp-token")
+    suspend fun getMcpToken(@Query("user_id") userId: String): McpTokenResponse
+
+    @POST("user/mcp-token/rotate")
+    suspend fun rotateMcpToken(@Body payload: McpTokenRotatePayload): McpTokenResponse
+
+    @GET("client-config")
+    suspend fun getClientConfig(): ClientConfigResponse
+
     companion object {
         private val json = Json {
             ignoreUnknownKeys = true
@@ -56,6 +105,12 @@ interface TviApiService {
                 }
             }
             val client = OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    val req = chain.request().newBuilder()
+                        .header("X-TVI-Client", "android")
+                        .build()
+                    chain.proceed(req)
+                }
                 .addInterceptor(logging)
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(20, TimeUnit.SECONDS)

@@ -16,6 +16,10 @@ data class ShowDto(
     val status: String? = null,
     val genre: String? = null,
     @SerialName("episode_runtime_minutes") val episodeRuntimeMinutes: Int? = 50,
+    @SerialName("imdb_rating") val imdbRating: Double? = null,
+    @SerialName("release_year") val releaseYear: Int? = null,
+    @SerialName("catalog_tags") val catalogTags: String = "",
+    @SerialName("imdb_rank") val imdbRank: Int? = null,
     val episodes: List<EpisodeDto> = emptyList()
 )
 
@@ -72,4 +76,134 @@ data class WatchlistItemDto(
     @SerialName("poster_path") val posterPath: String? = null,
     @SerialName("network_name") val networkName: String? = null,
     val status: String? = null
+)
+
+@Serializable
+data class UserListSummaryDto(
+    val id: Int,
+    @SerialName("user_id") val userId: String = "",
+    val username: String = "",
+    val title: String,
+    val description: String = "",
+    val slug: String = "",
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+    @SerialName("item_count") val itemCount: Int = 0,
+    @SerialName("share_path") val sharePath: String = "",
+    @SerialName("share_url") val shareUrl: String = ""
+)
+
+@Serializable
+data class UserListsResponse(
+    val lists: List<UserListSummaryDto> = emptyList()
+)
+
+@Serializable
+data class UserListDetailDto(
+    val id: Int,
+    @SerialName("user_id") val userId: String = "",
+    val username: String = "",
+    val title: String = "",
+    val description: String = "",
+    val slug: String = "",
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+    @SerialName("share_path") val sharePath: String = "",
+    @SerialName("share_url") val shareUrl: String = "",
+    val items: List<ShowDto> = emptyList()
+)
+
+@Serializable
+data class CreateListPayload(
+    @SerialName("user_id") val userId: String,
+    val title: String,
+    val description: String = ""
+)
+
+@Serializable
+data class CreateListResponse(
+    val success: Boolean = false,
+    @SerialName("list_id") val listId: Int? = null,
+    val slug: String = "",
+    @SerialName("share_path") val sharePath: String = "",
+    @SerialName("share_url") val shareUrl: String = ""
+)
+
+@Serializable
+data class ListItemActionPayload(
+    @SerialName("user_id") val userId: String,
+    @SerialName("show_id") val showId: Int,
+    val action: String = "add"
+)
+
+@Serializable
+data class FavoriteTogglePayload(
+    @SerialName("user_id") val userId: String,
+    @SerialName("show_id") val showId: Int,
+    val action: String = "toggle"
+)
+
+@Serializable
+data class FavoriteToggleResponse(
+    val success: Boolean = false,
+    @SerialName("list_id") val listId: Int? = null,
+    @SerialName("show_id") val showId: Int? = null,
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+    val slug: String = "",
+    @SerialName("share_path") val sharePath: String = "",
+    @SerialName("share_url") val shareUrl: String = ""
+)
+
+@Serializable
+data class UserStatsResponse(
+    val username: String = "",
+    @SerialName("total_minutes") val totalMinutes: Int = 0,
+    val months: Int = 0,
+    val days: Int = 0,
+    val hours: Int = 0,
+    @SerialName("total_episodes") val totalEpisodes: Int = 0,
+    @SerialName("total_movies") val totalMovies: Int = 0,
+    @SerialName("total_ratings") val totalRatings: Int = 0
+)
+
+@Serializable
+data class WatchedSeriesDto(
+    @SerialName("show_id") val showId: Int,
+    val title: String,
+    @SerialName("title_fa") val titleFa: String = "",
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("network_name") val networkName: String? = null,
+    @SerialName("watched_episodes") val watchedEpisodes: Int = 0,
+    @SerialName("total_episodes") val totalEpisodes: Int = 0
+)
+
+@Serializable
+data class WatchedMovieDto(
+    @SerialName("show_id") val showId: Int,
+    val title: String,
+    @SerialName("title_fa") val titleFa: String = "",
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("release_year") val releaseYear: Int? = null,
+    @SerialName("episode_runtime_minutes") val runtimeMinutes: Int? = null,
+    @SerialName("imdb_rating") val imdbRating: Double? = null
+)
+
+@Serializable
+data class WatchedHistoryResponse(
+    val series: List<WatchedSeriesDto> = emptyList(),
+    val movies: List<WatchedMovieDto> = emptyList()
+)
+
+@Serializable
+data class McpTokenResponse(
+    val success: Boolean = false,
+    @SerialName("mcp_token") val mcpToken: String = ""
+)
+
+@Serializable
+data class McpTokenRotatePayload(
+    @SerialName("user_id") val userId: String
+)
+
+@Serializable
+data class ClientConfigResponse(
+    @SerialName("show_catalog_counts") val showCatalogCounts: Boolean = false
 )

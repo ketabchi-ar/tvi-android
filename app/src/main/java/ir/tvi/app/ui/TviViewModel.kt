@@ -5,10 +5,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.tvi.app.data.local.SessionStore
 import ir.tvi.app.data.local.UserSession
+import ir.tvi.app.data.remote.CreateListPayload
+import ir.tvi.app.data.remote.FavoriteTogglePayload
+import ir.tvi.app.data.remote.ListItemActionPayload
+import ir.tvi.app.data.remote.McpTokenRotatePayload
 import ir.tvi.app.data.remote.RequestOtpPayload
 import ir.tvi.app.data.remote.ShowDto
 import ir.tvi.app.data.remote.TviApiService
+import ir.tvi.app.data.remote.UserListDetailDto
+import ir.tvi.app.data.remote.UserListSummaryDto
+import ir.tvi.app.data.remote.UserStatsResponse
 import ir.tvi.app.data.remote.VerifyOtpPayload
+import ir.tvi.app.data.remote.WatchedHistoryResponse
 import ir.tvi.app.data.remote.WatchlistItemDto
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -47,11 +55,32 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedShow = MutableStateFlow<ShowDto?>(null)
     val selectedShow: StateFlow<ShowDto?> = _selectedShow.asStateFlow()
 
+    private val _userLists = MutableStateFlow<List<UserListSummaryDto>>(emptyList())
+    val userLists: StateFlow<List<UserListSummaryDto>> = _userLists.asStateFlow()
+
+    private val _selectedList = MutableStateFlow<UserListDetailDto?>(null)
+    val selectedList: StateFlow<UserListDetailDto?> = _selectedList.asStateFlow()
+
+    private val _actionMessage = MutableStateFlow<String?>(null)
+    val actionMessage: StateFlow<String?> = _actionMessage.asStateFlow()
+
     private val _authMessage = MutableStateFlow<String?>(null)
     val authMessage: StateFlow<String?> = _authMessage.asStateFlow()
 
     private val _otpSent = MutableStateFlow(false)
     val otpSent: StateFlow<Boolean> = _otpSent.asStateFlow()
+
+    private val _userStats = MutableStateFlow<UserStatsResponse?>(null)
+    val userStats: StateFlow<UserStatsResponse?> = _userStats.asStateFlow()
+
+    private val _watchedHistory = MutableStateFlow<WatchedHistoryResponse?>(null)
+    val watchedHistory: StateFlow<WatchedHistoryResponse?> = _watchedHistory.asStateFlow()
+
+    private val _mcpToken = MutableStateFlow<String?>(null)
+    val mcpToken: StateFlow<String?> = _mcpToken.asStateFlow()
+
+    private val _showCatalogCounts = MutableStateFlow(false)
+    val showCatalogCounts: StateFlow<Boolean> = _showCatalogCounts.asStateFlow()
 
     private var searchJob: Job? = null
 
@@ -61,6 +90,10 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadExplore() {
         viewModelScope.launch {
+            try {
+                _showCatalogCounts.value = api.getClientConfig().showCatalogCounts
+            } catch (_: Exception) {
+            }
             try {
                 _shows.value = api.getShows()
             } catch (_: Exception) {
@@ -110,6 +143,7 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
         val uid = session.value.userId
         if (uid.isBlank()) {
             _watchlist.value = emptyList()
+            _userLists.value = emptyList()
             return
         }
         viewModelScope.launch {
@@ -117,7 +151,125 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
                 _watchlist.value = api.getWatchlist(uid)
             } catch (_: Exception) {
             }
+            loadUserLists()
         }
+    }
+
+    fun loadUserLists() {
+        val uid = session.value.userId
+        if (uid.isBlank()) {
+            _userLists.value = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                // Ensure Favorites list exists
+                runCatching { api.getFavorites(uid) }
+                _userLists.value = api.getUserLists(uid).lists
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun createUserList(title: String, description: String = "", addShowId: Int? = null) {
+        val uid = session.value.userId
+        if (uid.isBlank() || title.isBlank()) return
+        viewModelScope.launch {
+            try {
+                val created = api.createList(CreateListPayload(uid, title.trim(), description.trim()))
+                if (addShowId != null && created.listId != null) {
+                    api.modifyListItem(created.listId, ListItemActionPayload(uid, addShowId, "add"))
+                }
+                _actionMessage.value = if (session.value.lang == "fa") "لیست ساخته شد" else "List created"
+                loadUserLists()
+            } catch (e: Exception) {
+                _actionMessage.value = e.message
+            }
+        }
+    }
+
+    fun deleteUserList(listId: Int) {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                api.deleteList(listId, uid)
+                loadUserLists()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun addToCustomList(listId: Int, showId: Int) {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                api.modifyListItem(listId, ListItemActionPayload(uid, showId, "add"))
+                _actionMessage.value = if (session.value.lang == "fa") "به لیست اضافه شد" else "Added to list"
+                loadUserLists()
+            } catch (e: Exception) {
+                _actionMessage.value = e.message
+            }
+        }
+    }
+
+    fun removeFromCustomList(listId: Int, showId: Int) {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                api.modifyListItem(listId, ListItemActionPayload(uid, showId, "remove"))
+                loadListDetail(listId)
+                loadUserLists()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun toggleFavorite(showId: Int) {
+        val uid = session.value.userId
+        if (uid.isBlank()) {
+            _actionMessage.value = stringsFor(session.value.lang).signInForWatchlist
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val res = api.toggleFavorite(FavoriteTogglePayload(uid, showId, "toggle"))
+                _actionMessage.value = if (res.isFavorite) {
+                    if (session.value.lang == "fa") "به موردعلاقه‌ها اضافه شد ❤️" else "Added to Favorites ❤️"
+                } else {
+                    if (session.value.lang == "fa") "از موردعلاقه‌ها حذف شد" else "Removed from Favorites"
+                }
+                loadUserLists()
+            } catch (e: Exception) {
+                _actionMessage.value = e.message
+            }
+        }
+    }
+
+    fun loadListDetail(listId: Int) {
+        _selectedList.value = null
+        viewModelScope.launch {
+            try {
+                _selectedList.value = api.getListDetail(listId)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun loadListByPath(username: String, slug: String) {
+        _selectedList.value = null
+        viewModelScope.launch {
+            try {
+                _selectedList.value = api.getListByPath(username, slug)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun clearActionMessage() {
+        _actionMessage.value = null
     }
 
     fun loadShowDetail(showId: Int) {
@@ -169,7 +321,57 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             sessionStore.clearSession()
             _watchlist.value = emptyList()
+            _userLists.value = emptyList()
+            _userStats.value = null
+            _watchedHistory.value = null
+            _mcpToken.value = null
             _authMessage.value = null
+        }
+    }
+
+    fun loadProfileStats() {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                _userStats.value = api.getStats(uid)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun loadWatchedHistory() {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                _watchedHistory.value = api.getWatchedHistory(uid)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun loadMcpToken() {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                val res = api.getMcpToken(uid)
+                if (res.mcpToken.isNotBlank()) _mcpToken.value = res.mcpToken
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun rotateMcpToken() {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        viewModelScope.launch {
+            try {
+                val res = api.rotateMcpToken(McpTokenRotatePayload(uid))
+                if (res.mcpToken.isNotBlank()) _mcpToken.value = res.mcpToken
+            } catch (_: Exception) {
+            }
         }
     }
 }
