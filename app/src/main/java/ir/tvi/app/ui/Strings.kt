@@ -60,7 +60,13 @@ data class AppStrings(
     val mcpRotate: String,
     val achievementsTitle: String,
     val achievementsLeft: String,
-    val achievementsUnlocked: String
+    val achievementsUnlocked: String,
+    val shareStatsBtn: String,
+    val shareStatsTitle: String,
+    val tplDark: String,
+    val tplGlass: String,
+    val tplCinema: String,
+    val shareAction: String
 )
 
 fun stringsFor(lang: String): AppStrings = if (lang == "en") {
@@ -124,7 +130,13 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         mcpRotate = "Rotate",
         achievementsTitle = "Achievements & Progress",
         achievementsLeft = "left",
-        achievementsUnlocked = "Unlocked"
+        achievementsUnlocked = "Unlocked",
+        shareStatsBtn = "Share Stats (3 Templates)",
+        shareStatsTitle = "Share Your TVI Story",
+        tplDark = "TVI Dark",
+        tplGlass = "Minimal Glass",
+        tplCinema = "Cinema Gold",
+        shareAction = "Share Story"
     )
 } else {
     AppStrings(
@@ -187,6 +199,12 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         mcpRotate = "تغییر توکن",
         achievementsTitle = "دستاوردها و پیشرفت",
         achievementsLeft = "باقیمانده",
-        achievementsUnlocked = "کسب‌شده"
+        achievementsUnlocked = "کسب‌شده",
+        shareStatsBtn = "اشتراک آمار (۳ قالب)",
+        shareStatsTitle = "کارت استوری آمار TVI",
+        tplDark = "تم تیره TVI",
+        tplGlass = "شیشه‌ای مینیمال",
+        tplCinema = "سینمایی طلایی",
+        shareAction = "اشتراک‌گذاری"
     )
 }
