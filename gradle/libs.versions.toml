@@ -20,7 +20,7 @@ clarity = "3.0.1"
 playServicesAds = "23.6.0"
 playBilling = "7.1.1"
 poolakey = "2.2.0"
-myketBilling = "1.6.1"
+myketBilling = "1.19"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
