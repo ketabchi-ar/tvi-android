@@ -53,6 +53,10 @@ android {
         create("myket") {
             dimension = "store"
             buildConfigField("String", "STORE_NAME", "\"myket\"")
+            val marketApplicationId = "ir.mservices.market"
+            manifestPlaceholders["marketApplicationId"] = marketApplicationId
+            manifestPlaceholders["marketBindAddress"] = "$marketApplicationId.InAppBillingService.BIND"
+            manifestPlaceholders["marketPermission"] = "$marketApplicationId.BILLING"
         }
         create("googlePlay") {
             dimension = "store"
