@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "595477363621",
+    "project_id": "ir-tvi-app",
+    "storage_bucket": "ir-tvi-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:595477363621:android:870b28a243449cb572064c",
+        "android_client_info": {
+          "package_name": "ir.tvi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDICEGYxYfcKl5RNG-SG1eHCrj-WSPKZkg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

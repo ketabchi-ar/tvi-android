@@ -28,13 +28,13 @@ jobs:
           gradle-version: "8.9"
 
       - name: Run unit tests & build Debug APK
-        run: gradle testDebugUnitTest assembleDebug
+        run: gradle testDirectDebugUnitTest assembleDirectDebug
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: tvi-android-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/direct/debug/app-direct-debug.apk
 
       - name: Decode Release Keystore (if configured)
         if: env.HAS_KEYSTORE == 'true'
@@ -45,23 +45,30 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/tvi-release.jks"
           echo "TVI_KEYSTORE_PATH=$RUNNER_TEMP/tvi-release.jks" >> "$GITHUB_ENV"
 
-      - name: Build Signed Release APK & AAB
+      - name: Build Signed Release APKs & AAB
         if: env.HAS_KEYSTORE == 'true'
         env:
           HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
           TVI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           TVI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           TVI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle assembleRelease bundleRelease
+          TVI_CLARITY_PROJECT_ID: ${{ secrets.TVI_CLARITY_PROJECT_ID }}
+          TVI_BAZAAR_RSA_KEY: ${{ secrets.TVI_BAZAAR_RSA_KEY }}
+          TVI_MYKET_RSA_KEY: ${{ secrets.TVI_MYKET_RSA_KEY }}
+          TVI_ADMOB_APP_ID: ${{ secrets.TVI_ADMOB_APP_ID }}
+        run: gradle assembleDirectRelease assembleBazaarRelease assembleMyketRelease bundleGooglePlayRelease
 
-      - name: Upload Release APK artifact
+      - name: Upload Release APKs artifact
         if: env.HAS_KEYSTORE == 'true'
         env:
           HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: tvi-android-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: tvi-android-release-apks
+          path: |
+            app/build/outputs/apk/direct/release/app-direct-release.apk
+            app/build/outputs/apk/bazaar/release/app-bazaar-release.apk
+            app/build/outputs/apk/myket/release/app-myket-release.apk
 
       - name: Upload Release AAB artifact
         if: env.HAS_KEYSTORE == 'true'
@@ -70,7 +77,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tvi-android-release-aab
-          path: app/build/outputs/bundle/release/app-release.aab
+          path: app/build/outputs/bundle/googlePlayRelease/app-googlePlay-release.aab
 
   announce:
     needs: build

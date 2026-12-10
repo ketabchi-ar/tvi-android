@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import ir.tvi.app.analytics.AnalyticsTracker
 import ir.tvi.app.ui.TviViewModel
 import ir.tvi.app.ui.stringsFor
 import ir.tvi.app.ui.screens.ExploreScreen
@@ -53,6 +54,12 @@ class MainActivity : ComponentActivity() {
                 val currentRoute = navBackStackEntry?.destination?.route
 
                 val showBottomBar = currentRoute in listOf("explore", "watchlist", "profile")
+
+                LaunchedEffect(currentRoute) {
+                    if (!currentRoute.isNullOrBlank()) {
+                        AnalyticsTracker.logScreen(currentRoute)
+                    }
+                }
 
                 LaunchedEffect(intent?.data) {
                     val data = intent?.data ?: return@LaunchedEffect

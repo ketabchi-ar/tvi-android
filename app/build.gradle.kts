@@ -5,6 +5,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
+fun configValue(name: String, default: String = ""): String {
+    return System.getenv(name)
+        ?: (project.findProperty(name) as String?)
+        ?: default
+}
+
 android {
     namespace = "ir.tvi.app"
     compileSdk = 35
@@ -19,6 +30,34 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"https://api.tvi.ir/api/v1/\"")
         buildConfigField("String", "MEDIA_BASE_URL", "\"https://api.tvi.ir\"")
+        buildConfigField("String", "CLARITY_PROJECT_ID", "\"${configValue("TVI_CLARITY_PROJECT_ID", "zqypibx6k0")}\"")
+        buildConfigField("String", "BAZAAR_RSA_KEY", "\"${configValue("TVI_BAZAAR_RSA_KEY")}\"")
+        buildConfigField("String", "MYKET_RSA_KEY", "\"${configValue("TVI_MYKET_RSA_KEY")}\"")
+        buildConfigField("String", "ADMOB_APP_ID", "\"${configValue("TVI_ADMOB_APP_ID")}\"")
+        manifestPlaceholders["admobAppId"] = configValue(
+            "TVI_ADMOB_APP_ID",
+            "ca-app-pub-3940256099942544~3347511713"
+        )
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        create("direct") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"direct\"")
+        }
+        create("bazaar") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"bazaar\"")
+        }
+        create("myket") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"myket\"")
+        }
+        create("googlePlay") {
+            dimension = "store"
+            buildConfigField("String", "STORE_NAME", "\"google_play\"")
+        }
     }
 
     signingConfigs {
@@ -82,6 +121,16 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.coil.compose)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.clarity.compose)
+
+    "bazaarImplementation"(libs.poolakey)
+    "myketImplementation"(libs.myket.billing)
+    "googlePlayImplementation"(libs.play.billing)
+    "googlePlayImplementation"(libs.play.services.ads)
 
     testImplementation(libs.junit)
 }
