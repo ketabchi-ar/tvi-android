@@ -42,6 +42,12 @@ class SessionStore(private val context: Context) {
         }
     }
 
+    suspend fun updateUsername(username: String) {
+        context.dataStore.edit { prefs ->
+            prefs[keyUsername] = username
+        }
+    }
+
     suspend fun setLanguage(lang: String) {
         context.dataStore.edit { prefs ->
             prefs[keyLang] = lang

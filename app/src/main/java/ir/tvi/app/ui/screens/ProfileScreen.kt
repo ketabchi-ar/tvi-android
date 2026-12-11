@@ -78,6 +78,8 @@ fun ProfileScreen(
     val userStats by viewModel.userStats.collectAsState()
     val watchedHistory by viewModel.watchedHistory.collectAsState()
     val mcpToken by viewModel.mcpToken.collectAsState()
+    val usernameCheck by viewModel.usernameCheck.collectAsState()
+    val usernameSaveError by viewModel.usernameSaveError.collectAsState()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -88,6 +90,13 @@ fun ProfileScreen(
     var showMcpDialog by remember { mutableStateOf(false) }
     var showShareStatsDialog by remember { mutableStateOf(false) }
     var shareTemplateIdx by remember { mutableIntStateOf(0) }
+    var showEditUsernameDialog by remember { mutableStateOf(false) }
+    var editUsernameInput by remember { mutableStateOf("") }
+    var showStatUsername by remember { mutableStateOf(true) }
+    var showStatWatchTime by remember { mutableStateOf(true) }
+    var showStatMovies by remember { mutableStateOf(true) }
+    var showStatEpisodes by remember { mutableStateOf(true) }
+    var showStatBrand by remember { mutableStateOf(true) }
 
     LaunchedEffect(session.isAuthenticated, session.userId) {
         if (session.isAuthenticated) {
@@ -141,8 +150,25 @@ fun ProfileScreen(
                     .background(TviSurface)
                     .padding(16.dp)
             ) {
-                Text(session.username.ifBlank { session.userId }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "@${session.username.ifBlank { session.userId }.removePrefix("@")}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    TextButton(onClick = {
+                        editUsernameInput = session.username.removePrefix("@")
+                        viewModel.clearUsernameState()
+                        showEditUsernameDialog = true
+                    }) {
+                        Text(strings.editUsername, color = TviYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
                 Text("User ID: ${session.userId}", color = TviTextSecondary, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -526,8 +552,60 @@ fun ProfileScreen(
         )
     }
 
+    if (showEditUsernameDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditUsernameDialog = false },
+            containerColor = TviSurface,
+            title = { Text(strings.editUsername, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(strings.usernameHint, color = TviTextSecondary, fontSize = 12.sp)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = editUsernameInput,
+                        onValueChange = {
+                            editUsernameInput = it.lowercase().replace(" ", "")
+                            viewModel.checkUsernameAvailability(editUsernameInput)
+                        },
+                        prefix = { Text("@", color = TviYellow, fontWeight = FontWeight.Bold) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val check = usernameCheck
+                    if (!usernameSaveError.isNullOrBlank()) {
+                        Text(usernameSaveError ?: "", color = Color(0xFFFF6B6B), fontSize = 12.sp)
+                    } else if (check != null && editUsernameInput.isNotBlank()) {
+                        Text(
+                            text = if (check.available) "✓ @${check.username}" else (check.error ?: "Unavailable"),
+                            color = if (check.available) Color(0xFF34D399) else Color(0xFFFF6B6B),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditUsernameDialog = false }) {
+                    Text(strings.cancelAction)
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updateUsername(editUsernameInput) {
+                            showEditUsernameDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = TviYellow, contentColor = Color.Black)
+                ) {
+                    Text(strings.saveAction, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
     if (showShareStatsDialog) {
-        val uname = session.username.ifBlank { session.userId }
+        val uname = session.username.ifBlank { session.userId }.removePrefix("@")
         val moviesCnt = userStats?.totalMovies ?: 0
         val epsCnt = userStats?.totalEpisodes ?: 0
         val minsCnt = userStats?.totalMinutes ?: 0
@@ -537,6 +615,7 @@ fun ProfileScreen(
         val cardBg = when (shareTemplateIdx) {
             1 -> Brush.linearGradient(listOf(Color(0xFF0F172A), Color(0xFF1E1B4B), Color(0xFF090D16)))
             2 -> Brush.verticalGradient(listOf(Color(0xFF1A0A0E), Color(0xFF120D10), Color(0xFF09090B)))
+            3 -> Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x11000000)))
             else -> Brush.verticalGradient(listOf(Color(0xFF0B0B0E), Color(0xFF16161D)))
         }
 
@@ -548,31 +627,62 @@ fun ProfileScreen(
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        listOf(0 to strings.tplDark, 1 to strings.tplGlass, 2 to strings.tplCinema).forEach { (idx, label) ->
+                        listOf(
+                            0 to strings.tplDark,
+                            1 to strings.tplGlass,
+                            2 to strings.tplCinema,
+                            3 to strings.tplTransparent
+                        ).forEach { (idx, label) ->
                             Button(
                                 onClick = { shareTemplateIdx = idx },
                                 modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (shareTemplateIdx == idx) TviYellow else TviBackground,
                                     contentColor = if (shareTemplateIdx == idx) Color.Black else Color.White
                                 )
                             ) {
-                                Text(label, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(label, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(
+                            Triple("@", showStatUsername) { showStatUsername = !showStatUsername },
+                            Triple("Time", showStatWatchTime) { showStatWatchTime = !showStatWatchTime },
+                            Triple("Movies", showStatMovies) { showStatMovies = !showStatMovies },
+                            Triple("Eps", showStatEpisodes) { showStatEpisodes = !showStatEpisodes },
+                            Triple("TVI", showStatBrand) { showStatBrand = !showStatBrand }
+                        ).forEach { (lbl, enabled, toggle) ->
+                            Button(
+                                onClick = toggle,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (enabled) Color(0xFF2B2B36) else TviBackground,
+                                    contentColor = if (enabled) TviYellow else TviTextSecondary
+                                )
+                            ) {
+                                Text(lbl, fontSize = 9.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.72f)
+                            .fillMaxWidth(0.68f)
                             .aspectRatio(9f / 16f)
                             .clip(RoundedCornerShape(16.dp))
                             .background(cardBg)
                             .border(
                                 width = if (shareTemplateIdx == 2) 2.dp else 1.dp,
-                                color = if (shareTemplateIdx == 1) Color(0x33FFFFFF) else Color(0x66FFD400),
+                                color = if (shareTemplateIdx == 3) Color(0x44FFFFFF) else if (shareTemplateIdx == 1) Color(0x33FFFFFF) else Color(0x66FFD400),
                                 shape = RoundedCornerShape(16.dp)
                             )
                             .padding(16.dp)
@@ -582,29 +692,43 @@ fun ProfileScreen(
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("TVI", color = TviYellow, fontWeight = FontWeight.Black, fontSize = 18.sp)
-                                    Text("tvi.ir", color = TviTextSecondary, fontSize = 10.sp)
+                                if (showStatBrand) {
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text("TVI", color = TviYellow, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                                        Text("tvi.ir", color = TviTextSecondary, fontSize = 10.sp)
+                                    }
                                 }
                             }
                             Column {
-                                Text("@$uname", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text("$daysCnt", color = TviYellow, fontWeight = FontWeight.Black, fontSize = 42.sp)
-                                Text("${hoursCnt}h", color = TviTextSecondary, fontSize = 12.sp)
-                                Spacer(modifier = Modifier.height(14.dp))
+                                if (showStatUsername) {
+                                    Text("@$uname", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                }
+                                if (showStatWatchTime) {
+                                    Text("$daysCnt", color = TviYellow, fontWeight = FontWeight.Black, fontSize = 40.sp)
+                                    Text("${hoursCnt}h", color = TviTextSecondary, fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                }
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column {
-                                        Text("$moviesCnt", color = Color(0xFF38BDF8), fontWeight = FontWeight.Black, fontSize = 24.sp)
-                                        Text(strings.statMovies, color = TviTextSecondary, fontSize = 10.sp)
+                                    if (showStatMovies) {
+                                        Column {
+                                            Text("$moviesCnt", color = Color(0xFF38BDF8), fontWeight = FontWeight.Black, fontSize = 22.sp)
+                                            Text(strings.statMovies, color = TviTextSecondary, fontSize = 10.sp)
+                                        }
                                     }
-                                    Column {
-                                        Text("$epsCnt", color = Color(0xFF34D399), fontWeight = FontWeight.Black, fontSize = 24.sp)
-                                        Text(strings.statEpisodes, color = TviTextSecondary, fontSize = 10.sp)
+                                    if (showStatEpisodes) {
+                                        Column {
+                                            Text("$epsCnt", color = Color(0xFF34D399), fontWeight = FontWeight.Black, fontSize = 22.sp)
+                                            Text(strings.statEpisodes, color = TviTextSecondary, fontSize = 10.sp)
+                                        }
                                     }
                                 }
                             }
-                            Text("Tracked with TVI", color = TviTextSecondary, fontSize = 10.sp)
+                            if (showStatBrand) {
+                                Text("Tracked with TVI", color = TviTextSecondary, fontSize = 10.sp)
+                            } else {
+                                Spacer(modifier = Modifier.height(1.dp))
+                            }
                         }
                     }
                 }
@@ -617,7 +741,19 @@ fun ProfileScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val bmp = renderStoryStatsBitmap(shareTemplateIdx, uname, moviesCnt, epsCnt, daysCnt, hoursCnt)
+                        val bmp = renderStoryStatsBitmap(
+                            tplIdx = shareTemplateIdx,
+                            username = uname,
+                            moviesCount = moviesCnt,
+                            episodesCount = epsCnt,
+                            daysCount = daysCnt,
+                            hoursCount = hoursCnt,
+                            showUsername = showStatUsername,
+                            showWatchTime = showStatWatchTime,
+                            showMovies = showStatMovies,
+                            showEpisodes = showStatEpisodes,
+                            showBrand = showStatBrand
+                        )
                         val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
                         val outFile = File(sharedDir, "tvi_story_${shareTemplateIdx + 1}.png")
                         FileOutputStream(outFile).use { fos ->
@@ -646,77 +782,106 @@ private fun renderStoryStatsBitmap(
     moviesCount: Int,
     episodesCount: Int,
     daysCount: Int,
-    hoursCount: Int
+    hoursCount: Int,
+    showUsername: Boolean = true,
+    showWatchTime: Boolean = true,
+    showMovies: Boolean = true,
+    showEpisodes: Boolean = true,
+    showBrand: Boolean = true
 ): Bitmap {
     val w = 1080
     val h = 1920
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = AndroidCanvas(bmp)
-    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    when (tplIdx) {
-        1 -> bgPaint.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0xFF0F172A.toInt(), 0xFF1E1B4B.toInt(), 0xFF090D16.toInt()), null, Shader.TileMode.CLAMP)
-        2 -> bgPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF1A0A0E.toInt(), 0xFF120D10.toInt(), 0xFF09090B.toInt()), null, Shader.TileMode.CLAMP)
-        else -> bgPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF0B0B0E.toInt(), 0xFF16161D.toInt()), null, Shader.TileMode.CLAMP)
-    }
-    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
-
-    val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD400.toInt() }
-    if (tplIdx == 0) {
-        canvas.drawRect(0f, 0f, w.toFloat(), 22f, accentPaint)
-        canvas.drawRect(0f, (h - 22).toFloat(), w.toFloat(), h.toFloat(), accentPaint)
-    } else if (tplIdx == 1) {
-        val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x14FFFFFF }
-        canvas.drawRoundRect(RectF(70f, 220f, (w - 70).toFloat(), (h - 220).toFloat()), 48f, 48f, glassPaint)
-    } else {
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x73FFD400
-            style = Paint.Style.STROKE
-            strokeWidth = 6f
+    val isTransparent = tplIdx == 3
+    if (!isTransparent) {
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        when (tplIdx) {
+            1 -> bgPaint.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0xFF0F172A.toInt(), 0xFF1E1B4B.toInt(), 0xFF090D16.toInt()), null, Shader.TileMode.CLAMP)
+            2 -> bgPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF1A0A0E.toInt(), 0xFF120D10.toInt(), 0xFF09090B.toInt()), null, Shader.TileMode.CLAMP)
+            else -> bgPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF0B0B0E.toInt(), 0xFF16161D.toInt()), null, Shader.TileMode.CLAMP)
         }
-        canvas.drawRect(48f, 48f, (w - 48).toFloat(), (h - 48).toFloat(), borderPaint)
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
+
+        val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFD400.toInt() }
+        if (tplIdx == 0) {
+            canvas.drawRect(0f, 0f, w.toFloat(), 22f, accentPaint)
+            canvas.drawRect(0f, (h - 22).toFloat(), w.toFloat(), h.toFloat(), accentPaint)
+        } else if (tplIdx == 1) {
+            val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x14FFFFFF }
+            canvas.drawRoundRect(RectF(70f, 220f, (w - 70).toFloat(), (h - 220).toFloat()), 48f, 48f, glassPaint)
+        } else {
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0x73FFD400
+                style = Paint.Style.STROKE
+                strokeWidth = 6f
+            }
+            canvas.drawRect(48f, 48f, (w - 48).toFloat(), (h - 48).toFloat(), borderPaint)
+        }
     }
 
     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    textPaint.textAlign = Paint.Align.RIGHT
-    textPaint.color = 0xFFFFD400.toInt()
+    if (isTransparent) {
+        textPaint.setShadowLayer(18f, 0f, 4f, 0xCC000000.toInt())
+    }
     textPaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    textPaint.textSize = 68f
-    canvas.drawText("TVI", (w - 84).toFloat(), 140f, textPaint)
-    textPaint.color = 0xFF94A3B8.toInt()
-    textPaint.textSize = 28f
-    canvas.drawText("tvi.ir", (w - 84).toFloat(), 182f, textPaint)
+
+    if (showBrand) {
+        textPaint.textAlign = Paint.Align.RIGHT
+        textPaint.color = 0xFFFFD400.toInt()
+        textPaint.textSize = 68f
+        canvas.drawText("TVI", (w - 84).toFloat(), 140f, textPaint)
+        textPaint.color = if (isTransparent) 0xFFE4E4E7.toInt() else 0xFF94A3B8.toInt()
+        textPaint.textSize = 28f
+        canvas.drawText("tvi.ir", (w - 84).toFloat(), 182f, textPaint)
+    }
 
     textPaint.textAlign = Paint.Align.LEFT
-    textPaint.color = 0xFF94A3B8.toInt()
-    textPaint.textSize = 32f
-    canvas.drawText("WATCH REPORT", 96f, 340f, textPaint)
-    textPaint.color = 0xFFFFFFFF.toInt()
-    textPaint.textSize = 72f
-    canvas.drawText("@$username", 96f, 425f, textPaint)
+    if (showUsername) {
+        textPaint.color = if (isTransparent) 0xFFFFD400.toInt() else 0xFF94A3B8.toInt()
+        textPaint.textSize = 32f
+        canvas.drawText("WATCH REPORT", 96f, 340f, textPaint)
+        textPaint.color = 0xFFFFFFFF.toInt()
+        textPaint.textSize = 72f
+        canvas.drawText("@$username", 96f, 425f, textPaint)
+    }
 
-    textPaint.color = 0xFFFFD400.toInt()
-    textPaint.textSize = 210f
-    canvas.drawText("$daysCount", 96f, 760f, textPaint)
-    textPaint.color = 0xFFE4E4E7.toInt()
-    textPaint.textSize = 44f
-    canvas.drawText("DAYS WATCHED ($hoursCount HOURS)", 96f, 830f, textPaint)
+    var cursorY = 760f
+    if (showWatchTime) {
+        textPaint.color = 0xFFFFD400.toInt()
+        textPaint.textSize = 210f
+        canvas.drawText("$daysCount", 96f, cursorY, textPaint)
+        textPaint.color = 0xFFE4E4E7.toInt()
+        textPaint.textSize = 44f
+        canvas.drawText("DAYS WATCHED ($hoursCount HOURS)", 96f, cursorY + 70f, textPaint)
+        cursorY = 1140f
+    } else {
+        cursorY = 820f
+    }
 
-    textPaint.color = 0xFF38BDF8.toInt()
-    textPaint.textSize = 132f
-    canvas.drawText("$moviesCount", 96f, 1140f, textPaint)
-    textPaint.color = 0xFFA1A1AA.toInt()
-    textPaint.textSize = 36f
-    canvas.drawText("MOVIES", 96f, 1200f, textPaint)
+    if (showMovies) {
+        textPaint.color = 0xFF38BDF8.toInt()
+        textPaint.textSize = 132f
+        canvas.drawText("$moviesCount", 96f, cursorY, textPaint)
+        textPaint.color = if (isTransparent) 0xFFE4E4E7.toInt() else 0xFFA1A1AA.toInt()
+        textPaint.textSize = 36f
+        canvas.drawText("MOVIES", 96f, cursorY + 60f, textPaint)
+    }
 
-    textPaint.color = 0xFF34D399.toInt()
-    textPaint.textSize = 132f
-    canvas.drawText("$episodesCount", 560f, 1140f, textPaint)
-    textPaint.color = 0xFFA1A1AA.toInt()
-    textPaint.textSize = 36f
-    canvas.drawText("EPISODES", 560f, 1200f, textPaint)
+    if (showEpisodes) {
+        val epX = if (showMovies) 560f else 96f
+        textPaint.color = 0xFF34D399.toInt()
+        textPaint.textSize = 132f
+        canvas.drawText("$episodesCount", epX, cursorY, textPaint)
+        textPaint.color = if (isTransparent) 0xFFE4E4E7.toInt() else 0xFFA1A1AA.toInt()
+        textPaint.textSize = 36f
+        canvas.drawText("EPISODES", epX, cursorY + 60f, textPaint)
+    }
 
-    textPaint.color = 0xFF71717A.toInt()
-    textPaint.textSize = 30f
-    canvas.drawText("Tracked with TVI • Movies & TV Series", 96f, (h - 110).toFloat(), textPaint)
+    if (showBrand) {
+        textPaint.color = if (isTransparent) 0xFFD4D4D8.toInt() else 0xFF71717A.toInt()
+        textPaint.textSize = 30f
+        canvas.drawText("Tracked with TVI • Movies & TV Series", 96f, (h - 110).toFloat(), textPaint)
+    }
     return bmp
 }

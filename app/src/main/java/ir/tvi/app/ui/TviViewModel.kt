@@ -82,7 +82,14 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
     private val _showCatalogCounts = MutableStateFlow(false)
     val showCatalogCounts: StateFlow<Boolean> = _showCatalogCounts.asStateFlow()
 
+    private val _usernameCheck = MutableStateFlow<UsernameCheckResponse?>(null)
+    val usernameCheck: StateFlow<UsernameCheckResponse?> = _usernameCheck.asStateFlow()
+
+    private val _usernameSaveError = MutableStateFlow<String?>(null)
+    val usernameSaveError: StateFlow<String?> = _usernameSaveError.asStateFlow()
+
     private var searchJob: Job? = null
+    private var usernameCheckJob: Job? = null
 
     init {
         TviApiService.onUnauthorized = {
@@ -344,8 +351,54 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
         if (uid.isBlank()) return
         viewModelScope.launch {
             try {
-                _userStats.value = api.getStats(uid)
+                val stats = api.getStats(uid)
+                _userStats.value = stats
+                if (stats.username.isNotBlank() && stats.username != session.value.username) {
+                    sessionStore.updateUsername(stats.username)
+                }
             } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun clearUsernameState() {
+        _usernameCheck.value = null
+        _usernameSaveError.value = null
+    }
+
+    fun checkUsernameAvailability(raw: String) {
+        val clean = raw.trim().lowercase().removePrefix("@")
+        usernameCheckJob?.cancel()
+        if (clean.isBlank()) {
+            _usernameCheck.value = null
+            return
+        }
+        usernameCheckJob = viewModelScope.launch {
+            delay(250)
+            try {
+                _usernameCheck.value = api.checkUsername(clean, session.value.userId)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun updateUsername(raw: String, onSuccess: () -> Unit) {
+        val uid = session.value.userId
+        if (uid.isBlank()) return
+        val clean = raw.trim().lowercase().removePrefix("@")
+        viewModelScope.launch {
+            _usernameSaveError.value = null
+            try {
+                val res = api.updateUsername(UsernameUpdatePayload(uid, clean))
+                if (res.success && res.username.isNotBlank()) {
+                    sessionStore.updateUsername(res.username)
+                    loadProfileStats()
+                    onSuccess()
+                } else {
+                    _usernameSaveError.value = res.error ?: "Invalid username"
+                }
+            } catch (e: Exception) {
+                _usernameSaveError.value = e.message ?: "Failed to update username"
             }
         }
     }

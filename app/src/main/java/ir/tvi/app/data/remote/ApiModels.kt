@@ -222,5 +222,26 @@ data class McpTokenRotatePayload(
 
 @Serializable
 data class ClientConfigResponse(
-    @SerialName("show_catalog_counts") val showCatalogCounts: Boolean = false
+    @SerialName("show_catalog_counts") val showCatalogCounts: Boolean = false,
+    @SerialName("show_verified_subtitles") val showVerifiedSubtitles: Boolean = false
+)
+
+@Serializable
+data class UsernameCheckResponse(
+    val available: Boolean = false,
+    val username: String = "",
+    val error: String? = null
+)
+
+@Serializable
+data class UsernameUpdatePayload(
+    @SerialName("user_id") val userId: String,
+    val username: String
+)
+
+@Serializable
+data class UsernameUpdateResponse(
+    val success: Boolean = false,
+    val username: String = "",
+    val error: String? = null
 )

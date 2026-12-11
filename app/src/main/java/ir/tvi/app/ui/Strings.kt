@@ -66,7 +66,11 @@ data class AppStrings(
     val tplDark: String,
     val tplGlass: String,
     val tplCinema: String,
-    val shareAction: String
+    val tplTransparent: String,
+    val shareAction: String,
+    val editUsername: String,
+    val usernameHint: String,
+    val saveAction: String
 )
 
 fun stringsFor(lang: String): AppStrings = if (lang == "en") {
@@ -136,7 +140,11 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         tplDark = "TVI Dark",
         tplGlass = "Minimal Glass",
         tplCinema = "Cinema Gold",
-        shareAction = "Share Story"
+        tplTransparent = "Transparent",
+        shareAction = "Share Story",
+        editUsername = "Edit @username",
+        usernameHint = "3–24 chars: a-z, 0-9, _",
+        saveAction = "Save"
     )
 } else {
     AppStrings(
@@ -205,6 +213,10 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         tplDark = "تم تیره TVI",
         tplGlass = "شیشه‌ای مینیمال",
         tplCinema = "سینمایی طلایی",
-        shareAction = "اشتراک‌گذاری"
+        tplTransparent = "شفاف (PNG)",
+        shareAction = "اشتراک‌گذاری",
+        editUsername = "ویرایش نام کاربری",
+        usernameHint = "۳ تا ۲۴ کاراکتر: حروف کوچک، عدد و _",
+        saveAction = "ذخیره"
     )
 }

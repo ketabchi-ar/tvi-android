@@ -90,6 +90,15 @@ interface TviApiService {
     @GET("client-config")
     suspend fun getClientConfig(): ClientConfigResponse
 
+    @GET("profile/username/check")
+    suspend fun checkUsername(
+        @Query("username") username: String,
+        @Query("user_id") userId: String? = null
+    ): UsernameCheckResponse
+
+    @POST("profile/username")
+    suspend fun updateUsername(@Body payload: UsernameUpdatePayload): UsernameUpdateResponse
+
     companion object {
         @Volatile
         var authToken: String = ""
