@@ -10,6 +10,7 @@ import retrofit2.Retrofit
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -61,6 +62,12 @@ interface TviApiService {
     suspend fun modifyListItem(
         @Path("id") listId: Int,
         @Body payload: ListItemActionPayload
+    ): CreateListResponse
+
+    @PATCH("lists/{id}")
+    suspend fun updateList(
+        @Path("id") listId: Int,
+        @Body payload: CreateListPayload
     ): CreateListResponse
 
     @DELETE("lists/{id}")

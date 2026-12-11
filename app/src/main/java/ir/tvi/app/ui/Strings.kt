@@ -135,7 +135,7 @@ fun stringsFor(lang: String): AppStrings = if (lang == "en") {
         achievementsTitle = "Achievements & Progress",
         achievementsLeft = "left",
         achievementsUnlocked = "Unlocked",
-        shareStatsBtn = "Share Stats (3 Templates)",
+        shareStatsBtn = "Share Stats",
         shareStatsTitle = "Share Your TVI Story",
         tplDark = "TVI Dark",
         tplGlass = "Minimal Glass",

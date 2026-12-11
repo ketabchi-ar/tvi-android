@@ -205,6 +205,20 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateUserList(listId: Int, title: String, description: String = "") {
+        val uid = session.value.userId
+        if (uid.isBlank() || title.isBlank()) return
+        viewModelScope.launch {
+            try {
+                api.updateList(listId, CreateListPayload(uid, title.trim(), description.trim()))
+                _actionMessage.value = if (session.value.lang == "fa") "لیست ویرایش شد" else "List updated"
+                loadUserLists()
+            } catch (e: Exception) {
+                _actionMessage.value = e.message
+            }
+        }
+    }
+
     fun deleteUserList(listId: Int) {
         val uid = session.value.userId
         if (uid.isBlank()) return

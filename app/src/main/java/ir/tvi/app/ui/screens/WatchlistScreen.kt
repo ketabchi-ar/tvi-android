@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -67,6 +68,7 @@ fun WatchlistScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateDialog by remember { mutableStateOf(false) }
+    var editingListId by remember { mutableStateOf<Int?>(null) }
     var newTitle by remember { mutableStateOf("") }
     var newDesc by remember { mutableStateOf("") }
 
@@ -225,6 +227,14 @@ fun WatchlistScreen(
                                     Icon(Icons.Default.Share, contentDescription = strings.shareLink, tint = TviYellow)
                                 }
                                 if (!lst.isFavorite) {
+                                    IconButton(onClick = {
+                                        editingListId = lst.id
+                                        newTitle = lst.title
+                                        newDesc = lst.description
+                                        showCreateDialog = true
+                                    }) {
+                                        Icon(Icons.Default.Edit, contentDescription = "Rename", tint = Color(0xFF38BDF8))
+                                    }
                                     IconButton(onClick = { viewModel.deleteUserList(lst.id) }) {
                                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFFF6B6B))
                                     }
@@ -239,8 +249,19 @@ fun WatchlistScreen(
 
     if (showCreateDialog) {
         AlertDialog(
-            onDismissRequest = { showCreateDialog = false },
-            title = { Text(strings.createListTitle) },
+            onDismissRequest = {
+                showCreateDialog = false
+                editingListId = null
+            },
+            title = {
+                Text(
+                    if (editingListId != null) {
+                        if (session.lang == "fa") "تغییر نام لیست" else "Rename List"
+                    } else {
+                        strings.createListTitle
+                    }
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -259,17 +280,29 @@ fun WatchlistScreen(
             confirmButton = {
                 TextButton(onClick = {
                     if (newTitle.isNotBlank()) {
-                        viewModel.createUserList(newTitle, newDesc)
+                        val editId = editingListId
+                        if (editId != null) {
+                            viewModel.updateUserList(editId, newTitle, newDesc)
+                        } else {
+                            viewModel.createUserList(newTitle, newDesc)
+                        }
                         newTitle = ""
                         newDesc = ""
+                        editingListId = null
                         showCreateDialog = false
                     }
                 }) {
-                    Text(strings.createAction, color = TviYellow)
+                    Text(
+                        if (editingListId != null) (if (session.lang == "fa") "ذخیره" else "Save") else strings.createAction,
+                        color = TviYellow
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) {
+                TextButton(onClick = {
+                    showCreateDialog = false
+                    editingListId = null
+                }) {
                     Text(strings.cancelAction)
                 }
             }
