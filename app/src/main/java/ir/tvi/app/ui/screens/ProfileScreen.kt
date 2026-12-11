@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -158,14 +159,17 @@ fun ProfileScreen(
                     Text(
                         "@${session.username.ifBlank { session.userId }.removePrefix("@")}",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontSize = 18.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = {
                         editUsernameInput = session.username.removePrefix("@")
                         viewModel.clearUsernameState()
                         showEditUsernameDialog = true
                     }) {
-                        Text(strings.editUsername, color = TviYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(strings.editUsername, color = TviYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -264,7 +268,14 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = TviYellow, contentColor = Color.Black)
                     ) {
-                        Text(strings.shareStatsBtn, fontWeight = FontWeight.Bold)
+                        Icon(
+                            androidx.compose.material.icons.Icons.Default.Share,
+                            contentDescription = "Share Stats",
+                            tint = Color.Black,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(strings.shareStatsBtn, fontWeight = FontWeight.Bold, color = Color.Black)
                     }
                 }
             }

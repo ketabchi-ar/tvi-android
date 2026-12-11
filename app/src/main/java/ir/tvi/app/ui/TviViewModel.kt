@@ -15,6 +15,8 @@ import ir.tvi.app.data.remote.TviApiService
 import ir.tvi.app.data.remote.UserListDetailDto
 import ir.tvi.app.data.remote.UserListSummaryDto
 import ir.tvi.app.data.remote.UserStatsResponse
+import ir.tvi.app.data.remote.UsernameCheckResponse
+import ir.tvi.app.data.remote.UsernameUpdatePayload
 import ir.tvi.app.data.remote.VerifyOtpPayload
 import ir.tvi.app.data.remote.WatchedHistoryResponse
 import ir.tvi.app.data.remote.WatchlistItemDto
