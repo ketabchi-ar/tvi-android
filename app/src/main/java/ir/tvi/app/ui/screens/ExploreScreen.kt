@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -22,11 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -89,7 +93,7 @@ fun ExploreScreen(
     ) {
         OutlinedTextField(
             value = query,
-            onValueChange = viewModel::onSearchQueryChanged,
+            onValueChange = { viewModel.onSearchQueryChanged(it) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
@@ -143,7 +147,21 @@ fun ExploreScreen(
             }
         } else if (searchMessage != null && displayList.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(searchMessage.orEmpty(), color = TviTextSecondary, fontSize = 14.sp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(searchMessage.orEmpty(), color = TviTextSecondary, fontSize = 14.sp)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { viewModel.onSearchQueryChanged(query, forceRemote = false) }) {
+                            Text(strings.retrySearch, color = Color.White, fontSize = 12.sp)
+                        }
+                        Button(
+                            onClick = { viewModel.onSearchQueryChanged(query, forceRemote = true) },
+                            colors = ButtonDefaults.buttonColors(containerColor = TviYellow, contentColor = Color.Black)
+                        ) {
+                            Text(strings.searchTmdb, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         } else {
             LazyVerticalGrid(
@@ -154,6 +172,22 @@ fun ExploreScreen(
             ) {
                 items(displayList, key = { it.id }) { show ->
                     ShowPosterCard(show = show, isFa = session.lang == "fa", onClick = { onOpenShow(show.id) })
+                }
+                if (query.trim().length >= 2) {
+                    item(span = { GridItemSpan(3) }) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp, bottom = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(strings.missingTitleHint, color = TviTextSecondary, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(onClick = { viewModel.onSearchQueryChanged(query, forceRemote = true) }) {
+                                Text(strings.searchTmdb, color = TviYellow, fontSize = 12.sp)
+                            }
+                        }
+                    }
                 }
             }
         }

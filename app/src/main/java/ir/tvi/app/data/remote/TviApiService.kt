@@ -25,7 +25,8 @@ interface TviApiService {
     @GET("shows/smart-search")
     suspend fun smartSearch(
         @Query("q") query: String,
-        @Query("user_id") userId: String = ""
+        @Query("user_id") userId: String = "",
+        @Query("force_remote") forceRemote: Boolean = false
     ): SmartSearchResponse
 
     @GET("shows/{id}")

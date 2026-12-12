@@ -124,7 +124,7 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun onSearchQueryChanged(query: String) {
+    fun onSearchQueryChanged(query: String, forceRemote: Boolean = false) {
         _searchQuery.value = query
         searchJob?.cancel()
         val s = stringsFor(session.value.lang)
@@ -136,11 +136,11 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         searchJob = viewModelScope.launch {
-            delay(350)
+            if (!forceRemote) delay(350)
             _isSearching.value = true
             _searchMessage.value = null
             try {
-                val res = api.smartSearch(trimmed, session.value.userId)
+                val res = api.smartSearch(trimmed, session.value.userId, forceRemote = forceRemote)
                 _searchResults.value = res.results
                 if (res.results.isEmpty()) {
                     _searchMessage.value = when (res.source) {
