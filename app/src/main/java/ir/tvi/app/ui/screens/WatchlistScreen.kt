@@ -280,7 +280,7 @@ fun WatchlistScreen(
             },
             dismissButton = {
                 TextButton(onClick = { deletingListId = null }) {
-                    Text(strings.cancel)
+                    Text(if (session.lang == "fa") "لغو" else "Cancel")
                 }
             }
         )
