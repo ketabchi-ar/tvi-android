@@ -69,9 +69,16 @@ fun ExploreScreen(
 
     var selectedFilter by remember { mutableStateOf("all") }
     val rawList = if (query.trim().length >= 2) searchResults else shows
+    val isMovieItem: (ShowDto) -> Boolean = { show ->
+        val st = (show.status ?: "").trim()
+        val net = show.networkName ?: ""
+        st.equals("Movie", ignoreCase = true) ||
+            st.equals("Planned (2026)", ignoreCase = true) ||
+            (net.contains("2026") && !st.contains("Series", ignoreCase = true))
+    }
     val displayList = when (selectedFilter) {
-        "movies" -> rawList.filter { !(it.status ?: "").contains("Series", ignoreCase = true) }
-        "series" -> rawList.filter { (it.status ?: "").contains("Series", ignoreCase = true) }
+        "movies" -> rawList.filter(isMovieItem)
+        "series" -> rawList.filter { !isMovieItem(it) }
         else -> rawList
     }
 

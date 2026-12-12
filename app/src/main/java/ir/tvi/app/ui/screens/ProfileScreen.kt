@@ -158,7 +158,7 @@ fun ProfileScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -169,11 +169,16 @@ fun ProfileScreen(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = {
-                        editUsernameInput = session.username.removePrefix("@")
-                        viewModel.clearUsernameState()
-                        showEditUsernameDialog = true
-                    }) {
+                    OutlinedButton(
+                        onClick = {
+                            editUsernameInput = session.username.removePrefix("@")
+                            viewModel.clearUsernameState()
+                            showEditUsernameDialog = true
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.heightIn(min = 32.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
                         Text(strings.editUsername, color = TviYellow, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
