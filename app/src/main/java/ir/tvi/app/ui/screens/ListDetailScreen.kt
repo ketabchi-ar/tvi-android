@@ -139,7 +139,7 @@ fun ListDetailScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "@${current.username} • ${current.sharePath}",
+                            text = "@${current.username} • ${android.net.Uri.decode(current.sharePath)}",
                             color = TviYellow,
                             fontSize = 12.sp
                         )

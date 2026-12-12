@@ -69,6 +69,8 @@ fun WatchlistScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var editingListId by remember { mutableStateOf<Int?>(null) }
+    var deletingListId by remember { mutableStateOf<Int?>(null) }
+    var deletingListTitle by remember { mutableStateOf("") }
     var newTitle by remember { mutableStateOf("") }
     var newDesc by remember { mutableStateOf("") }
 
@@ -211,7 +213,7 @@ fun WatchlistScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "${lst.itemCount} • ${lst.sharePath}",
+                                        text = "${lst.itemCount} • ${android.net.Uri.decode(lst.sharePath)}",
                                         color = TviTextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -235,7 +237,10 @@ fun WatchlistScreen(
                                     }) {
                                         Icon(Icons.Default.Edit, contentDescription = "Rename", tint = Color(0xFF38BDF8))
                                     }
-                                    IconButton(onClick = { viewModel.deleteUserList(lst.id) }) {
+                                    IconButton(onClick = {
+                                        deletingListId = lst.id
+                                        deletingListTitle = lst.title
+                                    }) {
                                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFFF6B6B))
                                     }
                                 }
@@ -245,6 +250,40 @@ fun WatchlistScreen(
                 }
             }
         }
+    }
+
+    if (deletingListId != null) {
+        AlertDialog(
+            onDismissRequest = { deletingListId = null },
+            title = { Text("Delete List", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    if (deletingListTitle.isNotBlank()) {
+                        "Are you sure you want to delete \"$deletingListTitle\"?"
+                    } else {
+                        "Are you sure you want to delete this list?"
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val targetId = deletingListId
+                        deletingListId = null
+                        if (targetId != null) {
+                            viewModel.deleteUserList(targetId)
+                        }
+                    }
+                ) {
+                    Text("Delete", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingListId = null }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
     }
 
     if (showCreateDialog) {
