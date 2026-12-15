@@ -12,6 +12,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -78,6 +80,28 @@ jobs:
         with:
           name: tvi-android-release-aab
           path: app/build/outputs/bundle/googlePlayRelease/app-googlePlay-release.aab
+
+      - name: Attach Debug APK to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            app/build/outputs/apk/direct/debug/app-direct-debug.apk \
+            --clobber
+
+      - name: Attach Signed Release APKs to GitHub Release
+        if: github.event_name == 'release' && env.HAS_KEYSTORE == 'true'
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            app/build/outputs/apk/direct/release/app-direct-release.apk \
+            app/build/outputs/apk/bazaar/release/app-bazaar-release.apk \
+            app/build/outputs/apk/myket/release/app-myket-release.apk \
+            app/build/outputs/bundle/googlePlayRelease/app-googlePlay-release.aab \
+            --clobber
 
   announce:
     needs: build
