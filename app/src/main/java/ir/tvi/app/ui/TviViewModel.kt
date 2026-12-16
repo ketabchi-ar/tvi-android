@@ -9,9 +9,11 @@ import ir.tvi.app.data.remote.CreateListPayload
 import ir.tvi.app.data.remote.FavoriteTogglePayload
 import ir.tvi.app.data.remote.ListItemActionPayload
 import ir.tvi.app.data.remote.McpTokenRotatePayload
+import ir.tvi.app.data.remote.MovieActionPayload
 import ir.tvi.app.data.remote.RequestOtpPayload
 import ir.tvi.app.data.remote.ShowDto
 import ir.tvi.app.data.remote.TviApiService
+import ir.tvi.app.data.remote.UpcomingResponse
 import ir.tvi.app.data.remote.UserListDetailDto
 import ir.tvi.app.data.remote.UserListSummaryDto
 import ir.tvi.app.data.remote.UserStatsResponse
@@ -38,6 +40,24 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _shows = MutableStateFlow<List<ShowDto>>(emptyList())
     val shows: StateFlow<List<ShowDto>> = _shows.asStateFlow()
+
+    private val _exploreLoading = MutableStateFlow(false)
+    val exploreLoading: StateFlow<Boolean> = _exploreLoading.asStateFlow()
+
+    private val _exploreError = MutableStateFlow<String?>(null)
+    val exploreError: StateFlow<String?> = _exploreError.asStateFlow()
+
+    private val _upcoming = MutableStateFlow<UpcomingResponse?>(null)
+    val upcoming: StateFlow<UpcomingResponse?> = _upcoming.asStateFlow()
+
+    private val _upcomingLoading = MutableStateFlow(false)
+    val upcomingLoading: StateFlow<Boolean> = _upcomingLoading.asStateFlow()
+
+    private val _movieWatchlistIds = MutableStateFlow<Set<Int>>(emptySet())
+    val movieWatchlistIds: StateFlow<Set<Int>> = _movieWatchlistIds.asStateFlow()
+
+    private val _movieWatchedIds = MutableStateFlow<Set<Int>>(emptySet())
+    val movieWatchedIds: StateFlow<Set<Int>> = _movieWatchedIds.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -107,13 +127,63 @@ class TviViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadExplore() {
         viewModelScope.launch {
+            _exploreLoading.value = true
+            _exploreError.value = null
             try {
                 _showCatalogCounts.value = api.getClientConfig().showCatalogCounts
             } catch (_: Exception) {
             }
             try {
                 _shows.value = api.getShows()
+            } catch (e: Exception) {
+                _exploreError.value = e.message ?: "Network error"
+            } finally {
+                _exploreLoading.value = false
+            }
+        }
+    }
+
+    fun loadUpcoming() {
+        viewModelScope.launch {
+            _upcomingLoading.value = true
+            try {
+                _upcoming.value = api.getUpcoming(session.value.userId)
             } catch (_: Exception) {
+            } finally {
+                _upcomingLoading.value = false
+            }
+        }
+    }
+
+    fun loadMovieStatus() {
+        val uid = session.value.userId
+        if (uid.isBlank()) {
+            _movieWatchlistIds.value = emptySet()
+            _movieWatchedIds.value = emptySet()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val res = api.getMovieStatus(uid)
+                _movieWatchlistIds.value = res.watchlist.toSet()
+                _movieWatchedIds.value = res.watched.toSet()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun toggleMovieAction(movieId: Int, action: String) {
+        val uid = session.value.userId
+        if (uid.isBlank()) {
+            _actionMessage.value = stringsFor(session.value.lang).signInForWatchlist
+            return
+        }
+        viewModelScope.launch {
+            try {
+                api.movieAction(MovieActionPayload(uid, movieId, action))
+                loadMovieStatus()
+            } catch (e: Exception) {
+                _actionMessage.value = e.message
             }
         }
     }

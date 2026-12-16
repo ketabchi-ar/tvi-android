@@ -11,12 +11,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import ir.tvi.app.R
 
-val TviBackground = Color(0xFF0D0D0F)
+val TviBackground = Color(0xFF0E0E11)
 val TviSurface = Color(0xFF18181C)
 val TviSurfaceBorder = Color(0xFF232329)
+val TviTagBg = Color(0xFF2C2C32)
 val TviYellow = Color(0xFFFFD400)
 val TviTextPrimary = Color(0xFFFFFFFF)
 val TviTextSecondary = Color(0xFF8E8E93)
+val TviTextLight = Color(0xFFC7C7CC)
+val TviGreenCheck = Color(0xFF34C759)
+val TviBlueAccent = Color(0xFF38BDF8)
 
 val VazirmatnFontFamily = FontFamily(
     Font(R.font.vazirmatn_regular, FontWeight.Normal),

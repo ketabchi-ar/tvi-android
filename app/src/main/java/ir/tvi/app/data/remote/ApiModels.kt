@@ -245,3 +245,43 @@ data class UsernameUpdateResponse(
     val username: String = "",
     val error: String? = null
 )
+
+@Serializable
+data class UpcomingItemDto(
+    @SerialName("show_id") val showId: Int,
+    @SerialName("show_title") val showTitle: String = "",
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("network_name") val networkName: String? = null,
+    @SerialName("episode_id") val episodeId: Int? = null,
+    @SerialName("season_number") val seasonNumber: Int = 0,
+    @SerialName("episode_number") val episodeNumber: Int = 0,
+    @SerialName("episode_title") val episodeTitle: String = "",
+    @SerialName("air_date") val airDate: String = "",
+    @SerialName("runtime_minutes") val runtimeMinutes: Int? = null
+)
+
+@Serializable
+data class UpcomingResponse(
+    val scope: String = "global",
+    val today: List<UpcomingItemDto> = emptyList(),
+    @SerialName("this_week") val thisWeek: List<UpcomingItemDto> = emptyList(),
+    val later: List<UpcomingItemDto> = emptyList()
+)
+
+@Serializable
+data class MovieStatusResponse(
+    val watched: List<Int> = emptyList(),
+    val watchlist: List<Int> = emptyList()
+)
+
+@Serializable
+data class MovieActionPayload(
+    @SerialName("user_id") val userId: String,
+    @SerialName("movie_id") val movieId: Int,
+    val action: String
+)
+
+@Serializable
+data class MovieActionResponse(
+    val success: Boolean = false
+)

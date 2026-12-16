@@ -58,7 +58,8 @@ import ir.tvi.app.ui.theme.TviYellow
 fun WatchlistScreen(
     viewModel: TviViewModel,
     onOpenShow: (Int) -> Unit,
-    onOpenList: (Int) -> Unit
+    onOpenList: (Int) -> Unit,
+    onOpenAuth: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val session by viewModel.session.collectAsState()
@@ -79,12 +80,25 @@ fun WatchlistScreen(
     }
 
     if (!session.isAuthenticated) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = strings.signInForWatchlist,
-                color = TviTextSecondary,
-                fontSize = 14.sp
-            )
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = strings.signInForWatchlist,
+                    color = TviTextSecondary,
+                    fontSize = 14.sp
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onOpenAuth,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = TviYellow,
+                        contentColor = Color.Black
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(strings.signInBtn, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         return
     }

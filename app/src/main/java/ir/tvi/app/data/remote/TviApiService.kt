@@ -20,7 +20,16 @@ import java.util.concurrent.TimeUnit
 interface TviApiService {
 
     @GET("shows")
-    suspend fun getShows(): List<ShowDto>
+    suspend fun getShows(@Query("compact") compact: Int = 1): List<ShowDto>
+
+    @GET("upcoming")
+    suspend fun getUpcoming(@Query("user_id") userId: String): UpcomingResponse
+
+    @GET("movies/status")
+    suspend fun getMovieStatus(@Query("user_id") userId: String): MovieStatusResponse
+
+    @POST("movies/action")
+    suspend fun movieAction(@Body payload: MovieActionPayload): MovieActionResponse
 
     @GET("shows/smart-search")
     suspend fun smartSearch(

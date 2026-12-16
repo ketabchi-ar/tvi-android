@@ -24,12 +24,12 @@ android {
         applicationId = "ir.tvi.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.2-alpha"
+        versionCode = 3
+        versionName = "1.0.3-alpha"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "API_BASE_URL", "\"https://api.tvi.ir/api/v1/\"")
-        buildConfigField("String", "MEDIA_BASE_URL", "\"https://api.tvi.ir\"")
+        buildConfigField("String", "API_BASE_URL", "\"https://tvi.ir/api/v1/\"")
+        buildConfigField("String", "MEDIA_BASE_URL", "\"https://tvi.ir\"")
         buildConfigField("String", "CLARITY_PROJECT_ID", "\"${configValue("TVI_CLARITY_PROJECT_ID", "zqypibx6k0")}\"")
         buildConfigField("String", "BAZAAR_RSA_KEY", "\"${configValue("TVI_BAZAAR_RSA_KEY")}\"")
         buildConfigField("String", "MYKET_RSA_KEY", "\"${configValue("TVI_MYKET_RSA_KEY")}\"")
